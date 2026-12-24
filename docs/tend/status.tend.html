@@ -16,12 +16,12 @@ It names every runner folder on the machine with its repository, its state, the 
 On 2026-12-24, 10 of the owner's 25 runners had been stopped for up to six days, and nothing had said so.
 
 ## Tests
-- [ ] (code) on copies of real runner folders, credentials left out, status reads each one's repository, hooks and version, and with `--disk` its disk use, a `.runner` that starts with a byte-order mark and a `bin` that is a real folder included · tests/status.rs · reads: tests/fixtures/runners/
-- [ ] (code) a copied runner folder with no `Runner.Listener` for it reads as offline and status exits 1; with a real process standing in as its listener, it reads as online and status exits 0 · tests/status.rs
-- [ ] (code) a runner whose worker is alive reads as busy, one folder's process never counts for another whose name starts the same, and a folder with no `.runner` reads as not registered and status exits 1 · tests/status.rs
-- [ ] (code) for a stopped runner, status shows the last error in the runner's newest log · tests/status.rs
-- [ ] (code) a runner folder status cannot read makes it exit 3, never 0 or 1 · tests/status.rs
-- [ ] (code) on a Mac with runners, status names every runner folder there is, and a runner is online exactly when the service list has a process for it · scripts/status-matches-services.sh
+- [x] (code) on copies of real runner folders, credentials left out, status reads each one's repository, hooks and version, and with `--disk` its disk use, a `.runner` that starts with a byte-order mark and a `bin` that is a real folder included · tests/status.rs · reads: tests/fixtures/runners/ @49bcd815db1e8d · by cli
+- [x] (code) a copied runner folder with no `Runner.Listener` for it reads as offline and status exits 1; with a real process standing in as its listener, it reads as online and status exits 0 · tests/status.rs @d4c429b68af15d · by cli
+- [x] (code) a runner whose worker is alive reads as busy, one folder's process never counts for another whose name starts the same, and a folder with no `.runner` reads as not registered and status exits 1 · tests/status.rs @27006c868af15d · by cli
+- [x] (code) for a stopped runner, status shows the last error in the runner's newest log · tests/status.rs @99a48eb68af15d · by cli
+- [x] (code) a runner folder status cannot read makes it exit 3, never 0 or 1 · tests/status.rs @b825d3a68af15d · by cli
+- [x] (code) on a Mac with runners, status names every runner folder there is, and a runner is online exactly when the service list has a process for it · scripts/status-matches-services.sh @f51eb44f1c5811 · by cli
 
 ## For
 - #the-self-hoster#runners-healthy

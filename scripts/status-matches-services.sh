@@ -2,7 +2,8 @@
 # Checks `coldframe status` against this Mac's own service list (docs/engineering.md, "Heavy
 # tests get their own command"). It needs a Mac with runners on it, so CI does not run it.
 # Every runner folder must have one row, and a runner is idle or busy exactly when launchd
-# reports a process for its service. It prints counts, never a runner's name.
+# reports a process for its service. It prints one line of TAP with
+# counts, never a runner's name.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,7 +28,7 @@ done
 rows="$(awk '/^$/ { part++; next } part == 1' <<<"$report" | tail -n +2 | wc -l | tr -d ' ')"
 
 if [ "$folders" -eq 0 ] || [ "$rows" -ne "$folders" ] || [ "$wrong" -ne 0 ]; then
-  echo "status-matches-services: $folders runner folders, $rows rows, $wrong states that differ" >&2
+  echo "not ok 1 - $folders runner folders, $rows rows, $wrong states that differ"
   exit 1
 fi
-echo "status-matches-services: 1 test passed: all $folders runners agree with the service list"
+echo "ok 1 - all $folders runners agree with the service list"
