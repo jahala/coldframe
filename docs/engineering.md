@@ -29,9 +29,9 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 |---|---|---|
 | Guardrail 1: changes no project's tests, workflows, hooks or lock (`AGENTS.md`) | every command run against a project copy, whose tree must not change | nothing yet: run-scope, and again in the survey, not shaped yet |
 | Guardrail 2: deletes only runner-made or scope-made files, with `trash` | `tests/prune.rs` (files planted in a runner's folder, in its `_diag` and beside it survive), and `tests/hard_limits.rs` (no deletion call, and only prune moves files) | held for prune; the run scope's part lands with it |
-| Guardrail 3: never restarts a busy runner | a real process named `Runner.Worker` under a copied folder blocks `adopt` | nothing yet: adopt |
-| Guardrail 4: a slot can slow CI, never stall it | a slot held by a dead process is reclaimed; a full cap lets the job run after the ceiling | nothing yet: slots, not shaped yet |
-| Guardrail 5: hooks never call GitHub or read a key | hooks run with a `gh` on PATH that records any call, and an empty home folder | nothing yet: adopt, and the started hook with slots |
+| Guardrail 3: never restarts a busy runner | a real process named `Runner.Worker` under a copied folder blocks the restart | nothing in coldframe restarts a runner; the test lands with the first command that does |
+| Guardrail 4: a slot can slow CI, never stall it | a slot held by a dead process is reclaimed; a full cap lets the job run after the ceiling | coldframe has no slots, and gives CI none (`docs/decisions.md` 21); the test lands with a slot, if test runs that agents start get one |
+| Guardrail 5: hooks never call GitHub or read a key | hooks run with a `gh` on PATH that records any call, and an empty home folder | coldframe has no job hooks (`docs/decisions.md` 21); the test lands with the first one |
 | Guardrail 6: refuses a self-hosted runner on a public repository | `runner add` refuses on a recorded public repository's answer | nothing yet: runner add, not shaped yet |
 | Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | `tests/hard_limits.rs`: one file calls `gh`, to read two lists. The survey's own endpoints join that list with it |
 | Guardrail 8: its own data has a lifetime | a test per store in `docs/architecture.md`, "Data and its lifetime" | partly: test runs, by `scripts/test.sh` and `scripts/hygiene.sh`; the prune record and its folder, by `tests/prune.rs`; the rest land with each store |

@@ -1,15 +1,15 @@
 # Architecture
 
-coldframe is one Rust binary. It runs from a runner's job hooks, from LaunchAgents the owner installs, and by hand. It is never a server, a daemon or a scheduler. `AGENTS.md` says what it is for and what it is not. This page says how its parts fit and where its data lives.
+coldframe is one Rust binary. It runs from a LaunchAgent the owner installs, and by hand. It is never a server, a daemon or a scheduler. `AGENTS.md` says what it is for and what it is not. This page says how its parts fit and where its data lives.
 
 ## Shape
 
 The core decides, and the edge does the I/O.
 
-- **The core** is every file under `src/` except the edge. Its functions take data and return data: which slot to take, what to prune, what a run left behind, which survey findings hold. It does not touch the disk, the clock, the environment, the process table, the network or the terminal. It is the library crate, and `src/lib.rs` builds it without Rust's standard library (`no_std`), so the compiler refuses any of those.
+- **The core** is every file under `src/` except the edge. Its functions take data and return data: whether the runners are healthy, what to prune, what a run left behind, which survey findings hold. It does not touch the disk, the clock, the environment, the process table, the network or the terminal. It is the library crate, and `src/lib.rs` builds it without Rust's standard library (`no_std`), so the compiler refuses any of those.
 - **The edge** is the binary crate, which the library cannot call: `src/main.rs`, and the files under `src/edge/`. It reads what the core needs, passes it in, and acts on the answer: it prints, moves files to the Trash, starts and stops processes, and calls `gh`.
 - **Time, the home folder and every root folder are passed in.** The core never asks for today's date or for `~`. Tests pass their own.
-- **One door to GitHub.** Every `gh` call goes through one function in `src/edge/github.rs`, which can only read, and only the lists it names: a repository's workflow runs and a run's jobs. `tests/hard_limits.rs` holds that no other file calls GitHub. Job hooks never reach it.
+- **One door to GitHub.** Every `gh` call goes through one function in `src/edge/github.rs`, which can only read, and only the lists it names: a repository's workflow runs and a run's jobs. `tests/hard_limits.rs` holds that no other file calls GitHub.
 
 The compiler holds this rule, and `tests/shape.rs` closes the two ways around it: the library taking the standard library back, and the binary growing modules outside the edge. A core file uses `alloc` for strings and lists, and `BTreeMap` where it would use a hash map. It takes a path as text, since `std::path::Path` can read the disk.
 
@@ -50,7 +50,6 @@ Every store that grows says what it keeps and what removes the rest. The rule la
 | Prune record | `~/Library/Application Support/coldframe/prune.json` | the latest prune's outcome only | each prune overwrites it | now |
 | Files on their way to the Trash | `~/Library/Application Support/coldframe/outgoing/` | nothing after a prune | the prune itself; a killed one's by the next | now |
 | Daily log | `~/Library/Logs/coldframe/daily.log` | the latest run | each run overwrites it | now |
-| Slots | `~/Library/Application Support/coldframe/slots/` | at most the slot count | `hook completed`; a dead holder's slot is reclaimed | slots, not shaped yet |
 | Survey reports | `~/Library/Application Support/coldframe/survey/` | the last 12 | `survey`, as it writes the 13th | survey, not shaped yet |
 | Measured times | a project's .coldframe/times.json | the latest per tier | `time` overwrites it | time, not shaped yet |
 | Config | `~/.config/coldframe/config.toml` | the owner's settings | the owner | the first setting anyone needs; none yet |

@@ -2,7 +2,7 @@
 
 **The bench where a change's tests run before it goes out.** coldframe looks after the self-hosted GitHub runners on your own Mac and the load they put on it. It also looks after the test tiers each project declares, so every run holds on a busy machine and leaves nothing behind.
 
-It is one binary. There is no server and no daemon: the runners' job hooks run it, LaunchAgents you install run it, and you run it by hand.
+It is one binary. There is no server and no daemon: a LaunchAgent you install runs it once a day, and you run it by hand.
 
 **[plotplot.ai/coldframe](https://plotplot.ai/coldframe/)** shows what it will look like.
 
@@ -36,7 +36,6 @@ It makes one call to GitHub for each workflow run, so a busy fortnight takes a f
 
 | Command | What it does |
 |---|---|
-| `coldframe runner adopt` | Points every runner's job hooks at coldframe, restarting each one only while it is idle. |
 | `coldframe run` | Runs a test tier in its own temporary folder, then reports any file, process or container it left behind. |
 | `coldframe survey` | Reads every repository's workflows and runners for known traps, and the month's paid minutes. It changes nothing. |
 

@@ -1,5 +1,5 @@
 //! The one door to GitHub (docs/architecture.md, "One door to GitHub"). It reads, through the
-//! owner's own `gh`, and only the two lists below. A job hook never comes here.
+//! owner's own `gh`, and only the two lists below.
 
 use std::collections::BTreeSet;
 use std::process::Command;

@@ -16,7 +16,7 @@ Read first, in this order:
 - **Not a writer of workflows, git hooks or the garden's lock file.** Those are the stem's. coldframe reads and reports.
 - **Not the verifier.** It reports an exit code and what leaked, and never writes "pass" (tend does).
 - **Not a pacer of agents or of the subscription.** That is the gardener's and well's.
-- **Not a server, daemon or scheduler.** It is one command, run by job hooks, by LaunchAgents the owner installs, and by hand.
+- **Not a server, daemon or scheduler.** It is one command, run by a LaunchAgent the owner installs, and by hand.
 
 ## Guardrails
 
@@ -33,7 +33,7 @@ Each one gets a test that breaks it once. `docs/engineering.md`, "Rules and thei
 
 ## Shape
 
-The language is Rust, as one binary: hooks run in the runner's session with nothing guaranteed on PATH, once per job. The core is pure functions from data to data, and the edges read the disk, the process table and `gh`. Tests drive the core with real values, and the edges with real temp folders and real processes. They never mock what they test. The core is built without the standard library, so the compiler holds the line between core and edge (`docs/architecture.md`).
+The language is Rust, as one binary: a LaunchAgent runs it with nothing guaranteed on PATH. The core is pure functions from data to data, and the edges read the disk, the process table and `gh`. Tests drive the core with real values, and the edges with real temp folders and real processes. They never mock what they test. The core is built without the standard library, so the compiler holds the line between core and edge (`docs/architecture.md`).
 
 ## Tests
 
@@ -44,7 +44,7 @@ The suite runs in under a second, so every change runs all of it. A changed-only
 | Every pull request | `scripts/test.sh`, then `scripts/hygiene.sh` | the whole suite, then a run killed part-way, each failing if anything is left behind | 0.2 to 0.5 s warm, about 3 s from a cold build as CI builds; 0.3 to 0.6 s for the killed run |
 | A change to prune | `tests/prune.rs`, in the suite | one real prune of a small copy, which leaves one small folder in the Trash | in the suite |
 | A change to status | `scripts/status-matches-services.sh`, on a Mac with runners | status against the Mac's own service list | under 1 s |
-| A pull request touching what a heavy test measures | none yet | heavy tests arrive with the prune, load and slot work, each with its own command | |
+| A pull request touching what a heavy test measures | none yet | heavy tests arrive with the load work, with a command of their own | |
 | The main line after each merge | the same as every pull request, on the push to master | everything | |
 | A release | none yet: the owner tags, then `cargo install --locked --git` at the tag on a clean machine | | |
 

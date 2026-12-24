@@ -13,7 +13,7 @@
 ## Why it exists
 The bet is proven first on the owner's Mac. It holds if, measured by [measure](measure.tend.html) before and after, paid CI minutes stay at $0 a month, the slowest repository's heavy jobs wait less at the 90th percentile, runner disk stops growing week on week, and the projects' own "leave nothing behind" and "quiet machine" mechanisms come down to one, coldframe's. It is wrong if coldframe ends up larger than the scripts and mechanisms it replaced.
 
-coldframe is one Rust binary, run by the runners' job hooks, by schedules the owner installs, and by hand; never a server, a daemon or a scheduler. The first milestone is six loops: [measure](measure.tend.html) and [the started-hook spike](started-hook.tend.html) decide whether a machine-wide cap is worth building; [status](status.tend.html), [prune](prune.tend.html) and [adopt](adopt.tend.html) are the disk fix and the runners' health; [the run scope](run-scope.tend.html) is "a run leaves nothing behind", written once. The pain they answer is on [the opportunity page](coldframe-opportunity.tend.html).
+coldframe is one Rust binary, run by a schedule the owner installs, and by hand; never a server, a daemon or a scheduler. The first milestone is four loops: [measure](measure.tend.html) decides whether a machine-wide cap is worth building, and for CI jobs it is not; [status](status.tend.html) and [prune](prune.tend.html) are the disk fix and the runners' health; [the run scope](run-scope.tend.html) is "a run leaves nothing behind", written once. The pain they answer is on [the opportunity page](coldframe-opportunity.tend.html).
 
 ## Tests
 - [ ] (human) the goal above states the real bet, not a placeholder
@@ -23,14 +23,12 @@ coldframe is one Rust binary, run by the runners' job hooks, by schedules the ow
 - [ ] (code) no file carries a path on the owner's machine or the name of one of their private projects · tests/public.rs
 - [ ] (code) the core is built without the standard library, so it cannot do I/O, and the binary is only the edge · tests/shape.rs · reads: src/
 - [ ] (code) a usage error exits 2, an answer that cannot be written exits 3, and no argument or closed output crashes the command · tests/cli.rs · reads: src/
-- [ ] (human) on the owner's Mac, after adopt and prune, status reads healthy, every runner runs coldframe's hooks, and the runners' disk dropped by prune's prediction, recorded in the notes repository
+- [ ] (human) on the owner's Mac, after prune, status reads healthy, and the runners' disk dropped by prune's prediction, recorded in the notes repository
 
 ## Children
 - #measure
-- #started-hook
 - #status
 - #prune
-- #adopt
 - #run-scope
 
 ## For
@@ -49,5 +47,7 @@ coldframe is one Rust binary, run by the runners' job hooks, by schedules the ow
 - 2026-11-05 not shaped yet, in the design's order (jahala/plotplot:docs/ideas/coldframe.md): weighted slots, only if measure's kill criterion passes; `run --load` and the run scope's check for every project's suite; the test plan (declare, time, check plan, affected); the survey (cost, workflow traps, runner safety); `runner add` and `runner remove`; the skill and the pre-push guard. Each becomes a loop when it is decided, with its bar and control fixed at pre-flight
 - 2026-12-24 the project page left for jahala/plotplot-ai on the owner's word, so its check here went with it, and two checks took its place that hold the core's shape and the exit codes (docs/decisions.md 9 and 11)
 - 2026-12-24 from the handover, so they wait here too: garden.json grows from a repository to a bed's manifest when the first command ships, and whether .coldframe/times.json is committed is the owner's call when the test plan is shaped
+- 2026-12-24 scope-out on the owner's yes: the cap for CI jobs, the started-hook spike and adopt; adopt and started-hook left the map (docs/decisions.md 21), and one runner still has no hook that empties its checkout
+- 2026-12-24 a slot for test runs that agents start waits for a measurement of the Mac's load, with its drop line written before the first sample: under 5 percent of minutes above twice the cores
 </script>
 <script src="loop.js"></script>
