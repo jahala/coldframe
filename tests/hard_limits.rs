@@ -17,8 +17,8 @@ fn placeholder_markers() -> [String; 5] {
     ]
 }
 
-/// tend2's renderer, copied beside the map as tend2 writes it. Its prose is tend2's.
-const VENDORED: [&str; 2] = ["docs/tend2/loop.css", "docs/tend2/loop.js"];
+/// tend's renderer, copied beside the map as tend writes it. Its prose is tend's.
+const VENDORED: [&str; 2] = ["docs/tend/loop.css", "docs/tend/loop.js"];
 
 fn em_dashes(text: &str) -> bool {
     text.contains('\u{2014}')
@@ -26,7 +26,7 @@ fn em_dashes(text: &str) -> bool {
 
 /// Deletion calls. coldframe's own code deletes nothing yet; when prune and the run scope
 /// arrive, they move files to the Trash through one function, and this list names it.
-fn deletion_calls(text: &str) -> Vec<&'static str> {
+fn deletion_calls(text: &str) -> Vec<String> {
     [
         "remove_file",
         "remove_dir",
@@ -36,6 +36,7 @@ fn deletion_calls(text: &str) -> Vec<&'static str> {
     ]
     .into_iter()
     .filter(|call| text.contains(call))
+    .map(str::to_string)
     .collect()
 }
 
@@ -71,7 +72,7 @@ fn every_detector_flags_its_sample() {
         deletion_calls("std::fs::remove_dir_all(p); Command::new(\"rm\")"),
         ["remove_dir", "\"rm\""]
     );
-    assert_eq!(deletion_calls("trash(p)"), Vec::<&str>::new());
+    assert_eq!(deletion_calls("trash(p)"), Vec::<String>::new());
     assert_eq!(
         placeholders(&format!("// {}: later", ["TO", "DO"].concat())).len(),
         1
@@ -89,39 +90,30 @@ fn every_detector_flags_its_sample() {
 
 #[test]
 fn no_file_this_repository_wrote_carries_an_em_dash() {
-    let files = common::own_files();
-    assert!(!files.is_empty(), "git listed no files");
-    let offenders: Vec<&String> = files
-        .iter()
-        .filter(|path| !VENDORED.contains(&path.as_str()))
-        .filter(|path| fs::read(path).is_ok_and(|b| em_dashes(&String::from_utf8_lossy(&b))))
-        .collect();
-    assert_eq!(offenders, Vec::<&String>::new());
+    let offenders = common::offenders(
+        |path| !VENDORED.contains(&path),
+        |_, text| {
+            em_dashes(text)
+                .then(|| "an em dash".to_string())
+                .into_iter()
+                .collect()
+        },
+    );
+    assert_eq!(offenders, Vec::<String>::new());
 }
 
 #[test]
 fn coldframe_s_own_code_deletes_nothing() {
-    let offenders: Vec<String> = common::own_files()
-        .into_iter()
-        .filter(|path| path.starts_with("src/"))
-        .filter_map(|path| {
-            let calls = deletion_calls(&fs::read_to_string(&path).ok()?);
-            (!calls.is_empty()).then(|| format!("{path}: {calls:?}"))
-        })
-        .collect();
+    let offenders = common::offenders(
+        |path| path.starts_with("src/"),
+        |_, text| deletion_calls(text),
+    );
     assert_eq!(offenders, Vec::<String>::new());
 }
 
 #[test]
 fn no_code_carries_a_placeholder_or_a_skipped_test() {
-    let offenders: Vec<String> = common::own_files()
-        .into_iter()
-        .filter(|path| is_code(path))
-        .filter_map(|path| {
-            let found = placeholders(&fs::read_to_string(&path).ok()?);
-            (!found.is_empty()).then(|| format!("{path}: {found:?}"))
-        })
-        .collect();
+    let offenders = common::offenders(is_code, |_, text| placeholders(text));
     assert_eq!(offenders, Vec::<String>::new());
 }
 

@@ -1,6 +1,8 @@
 //! The README's example runs: each `$ coldframe ...` line in a fenced block is run, and its
 //! output must be the lines that follow it, up to the next prompt or the end of the block.
 
+mod common;
+
 use std::fs;
 use std::process::Command;
 
@@ -51,7 +53,7 @@ fn every_example_in_the_readme_prints_what_it_shows() {
     let found = examples(&readme);
     assert!(!found.is_empty(), "the README shows no example");
     for (args, shown) in found {
-        let out = Command::new(env!("CARGO_BIN_EXE_coldframe"))
+        let out = Command::new(common::COLDFRAME)
             .args(&args)
             .output()
             .expect("coldframe runs");
