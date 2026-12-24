@@ -18,6 +18,9 @@ The compiler holds this rule, and `tests/shape.rs` closes the two ways around it
 - `src/cli.rs` reads the arguments. Each command joins its usage line as it lands.
 - `coldframe status`: `src/edge/runners.rs` reads each runner's folder in `~/runners`, `src/edge/processes.rs` lists the running programs, and `src/status.rs` decides. A runner is online when a `Runner.Listener` started from its folder is running, and busy when a `Runner.Worker` is.
 
+- `coldframe prune`: `src/edge/prune.rs` lists where a runner leaves things behind, `src/prune.rs` chooses, and the same edge file moves them. `src/programs.rs` answers for both commands which programs run from a runner's folder.
+- `scripts/schedule.sh` installs the one LaunchAgent, which runs prune and then `status --notify` every day at 09:00.
+
 The other commands arrive in the order of the map, `docs/tend/coldframe.tend.html`.
 
 ## Exit codes
@@ -34,8 +37,8 @@ A failure to read is never reported as healthy or unhealthy. A reader that stops
 ## What coldframe may write and delete
 
 - **Write:** its own folders (below), and a project's own .coldframe folder. Nothing else in a project, ever (guardrail 1).
-- **Delete:** only what a runner made inside its own folder, `~/runners/<repo>-<n>` (old logs in `~/runners/<repo>-<n>/_diag`, superseded `bin.<version>` and `externals.<version>` folders, and `~/runners/<repo>-<n>/_work/_update`), and what a `run` scope created. It moves them to the Trash, and says which. Deleting for good waits for the owner's stated exception.
-- `tests/hard_limits.rs` holds that coldframe's own code calls no deletion today. When prune lands, its one Trash function becomes the only allowed call, and the test names it.
+- **Delete:** only what a runner made inside its own folder, `~/runners/<repo>-<n>` (logs in `~/runners/<repo>-<n>/_diag` last written more than 7 days ago, except the newest, superseded `bin.<version>` and `externals.<version>` folders, and `~/runners/<repo>-<n>/_work/_update`), and what a `run` scope created. It moves them to the Trash, in one folder named for the day, and says how many of each runner's; `--dry-run` names every one. Deleting for good waits for the owner's stated exception.
+- `tests/hard_limits.rs` holds that coldframe's own code calls no deletion, and that only `src/edge/prune.rs` moves files or calls the Trash.
 
 ## Data and its lifetime
 
@@ -43,12 +46,13 @@ Every store that grows says what it keeps and what removes the rest. The rule la
 
 | Store | Where | Keeps | Removed by | Lands in |
 |---|---|---|---|---|
-| Prune record | `~/Library/Application Support/coldframe/prune.json` | the latest prune's outcome only | each prune overwrites it | prune |
-| Logs | `~/Library/Logs/coldframe/` | 30 days | `prune` | prune |
+| Prune record | `~/Library/Application Support/coldframe/prune.json` | the latest prune's outcome only | each prune overwrites it | now |
+| Files on their way to the Trash | `~/Library/Application Support/coldframe/outgoing/` | nothing after a prune | the prune itself; a killed one's by the next | now |
+| Daily log | `~/Library/Logs/coldframe/daily.log` | the latest run | each run overwrites it | now |
 | Slots | `~/Library/Application Support/coldframe/slots/` | at most the slot count | `hook completed`; a dead holder's slot is reclaimed | slots, not shaped yet |
 | Survey reports | `~/Library/Application Support/coldframe/survey/` | the last 12 | `survey`, as it writes the 13th | survey, not shaped yet |
 | Measured times | a project's .coldframe/times.json | the latest per tier | `time` overwrites it | time, not shaped yet |
-| Config | `~/.config/coldframe/config.toml` | the owner's settings | the owner | prune |
+| Config | `~/.config/coldframe/config.toml` | the owner's settings | the owner | the first setting anyone needs; none yet |
 | Test runs | `$TMPDIR/coldframe-tests/run-<pid>/` | one run's temporary files | the run itself; a killed run's by the next run | now |
 
 ## Dependencies

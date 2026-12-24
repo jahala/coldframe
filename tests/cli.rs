@@ -62,7 +62,9 @@ fn a_usage_error_says_what_was_wrong_exits_2_and_writes_nothing() {
         assert!(out.stdout.is_empty(), "{args:?}");
         assert_eq!(
             String::from_utf8_lossy(&out.stderr),
-            format!("coldframe: {why}\nusage: coldframe status [--disk] | --version | --help\n")
+            format!(
+                "coldframe: {why}\nusage: coldframe status [--disk] [--notify] | prune [--dry-run] | --version | --help\n"
+            )
         );
         let left: Vec<_> = fs::read_dir(&scratch.path).expect("read scratch").collect();
         assert!(left.is_empty(), "{args:?} wrote into its folder");

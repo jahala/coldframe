@@ -28,13 +28,13 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 | Rule (where it is stated) | Held by | State |
 |---|---|---|
 | Guardrail 1: changes no project's tests, workflows, hooks or lock (`AGENTS.md`) | every command run against a project copy, whose tree must not change | nothing yet: run-scope, and again in the survey, not shaped yet |
-| Guardrail 2: deletes only runner-made or scope-made files, with `trash` | `tests/hard_limits.rs` (no deletion call in `src/`); later, a user file planted in a runner's `_diag` and beside the runner folder both survive prune | partly: no deletion code exists; the prune test lands with prune |
+| Guardrail 2: deletes only runner-made or scope-made files, with `trash` | `tests/prune.rs` (files planted in a runner's folder, in its `_diag` and beside it survive), and `tests/hard_limits.rs` (no deletion call, and only prune moves files) | held for prune; the run scope's part lands with it |
 | Guardrail 3: never restarts a busy runner | a real process named `Runner.Worker` under a copied folder blocks `adopt` | nothing yet: adopt |
 | Guardrail 4: a slot can slow CI, never stall it | a slot held by a dead process is reclaimed; a full cap lets the job run after the ceiling | nothing yet: slots, not shaped yet |
 | Guardrail 5: hooks never call GitHub or read a key | hooks run with a `gh` on PATH that records any call, and an empty home folder | nothing yet: adopt, and the started hook with slots |
 | Guardrail 6: refuses a self-hosted runner on a public repository | `runner add` refuses on a recorded public repository's answer | nothing yet: runner add, not shaped yet |
 | Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | nothing calls GitHub yet; the guard lands with the survey, not shaped yet |
-| Guardrail 8: its own data has a lifetime | a test per store in `docs/architecture.md`, "Data and its lifetime" | partly: test runs, by `scripts/test.sh` and `scripts/hygiene.sh`; the rest land with each store |
+| Guardrail 8: its own data has a lifetime | a test per store in `docs/architecture.md`, "Data and its lifetime" | partly: test runs, by `scripts/test.sh` and `scripts/hygiene.sh`; the prune record and its folder, by `tests/prune.rs`; the rest land with each store |
 | Never writes "pass" (`AGENTS.md`, "What coldframe is not") | no command's output carries a pass verdict | nothing yet: run-scope |
 | Delete with `trash`, never `rm` (hard limits) | `tests/hard_limits.rs` for coldframe's code; the owner's hedge policy for agents | held |
 | Never `git reset`, never force-push, never touch the stash | the owner's hedge policy, outside this repository | held outside |

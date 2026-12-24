@@ -7,7 +7,13 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt;
 
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use crate::programs::runs;
+
+const DAY: u64 = 24 * 60 * 60;
+/// Prune runs daily, so a second missed day means its schedule stopped.
+const PRUNE_AGE: u64 = 2 * DAY;
 
 /// What the edge read of one runner's folder.
 pub struct Folder {
@@ -53,7 +59,32 @@ struct Entry {
     runner: Result<Runner, String>,
 }
 
-pub struct Report(Vec<Entry>);
+/// How the latest prune ended.
+pub struct LastPrune {
+    /// When, in seconds since 1970.
+    pub at: u64,
+    pub problem: Option<String>,
+}
+
+impl LastPrune {
+    pub fn to_json(&self) -> String {
+        json!({ "at": self.at, "problem": self.problem }).to_string()
+    }
+
+    pub fn from_json(text: &str) -> Result<LastPrune, String> {
+        let json: Value = serde_json::from_str(text).map_err(|e| format!("prune.json: {e}"))?;
+        Ok(LastPrune {
+            at: json["at"].as_u64().ok_or("prune.json: it names no time")?,
+            problem: json["problem"].as_str().map(str::to_owned),
+        })
+    }
+}
+
+pub struct Report {
+    entries: Vec<Entry>,
+    /// What is wrong with the last prune, if anything.
+    prune: Option<String>,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Verdict {
@@ -63,15 +94,47 @@ pub enum Verdict {
     CannotTell,
 }
 
-/// `programs` holds the path of every program running on the machine.
-pub fn report(folders: Vec<Folder>, programs: &[String]) -> Report {
+/// `now` is in seconds since 1970. With no prune yet there is nothing to be wrong with it.
+pub fn report(
+    folders: Vec<Folder>,
+    programs: &[String],
+    last_prune: Option<LastPrune>,
+    now: u64,
+) -> Report {
     let entries = folders.into_iter().map(|folder| Entry {
         runner: folder
             .files
             .and_then(|files| runner(&folder.path, files, programs)),
         name: folder.name,
     });
-    Report(entries.collect())
+    Report {
+        entries: entries.collect(),
+        prune: last_prune.and_then(|last| prune_problem(&last, now)),
+    }
+}
+
+fn prune_problem(last: &LastPrune, now: u64) -> Option<String> {
+    let age = now.saturating_sub(last.at);
+    match &last.problem {
+        Some(problem) => Some(format!("the last prune failed. {problem}")),
+        None if age > PRUNE_AGE => Some(format!("the last prune was {} days ago.", age / DAY)),
+        None => None,
+    }
+}
+
+/// What a notification says: the first line of an unhealthy report, or why there is no report.
+/// A healthy one is not worth a notification.
+pub fn notice(read: &Result<Report, String>) -> Option<String> {
+    let report = match read {
+        Ok(report) => report,
+        Err(why) => return Some(format!("Cannot tell: {why}")),
+    };
+    match report.verdict() {
+        Verdict::Healthy => None,
+        Verdict::NotHealthy | Verdict::CannotTell => {
+            report.to_string().lines().next().map(str::to_owned)
+        }
+    }
 }
 
 fn runner(path: &str, files: Files, programs: &[String]) -> Result<Runner, String> {
@@ -88,16 +151,6 @@ fn runner(path: &str, files: Files, programs: &[String]) -> Result<Runner, Strin
         hooks: hooks(&files.env),
         version: version(&files.manifest)?,
         disk_bytes: files.disk_bytes,
-    })
-}
-
-/// Whether one of a runner folder's own programs is running.
-fn runs(folder: &str, program: &str, programs: &[String]) -> bool {
-    programs.iter().any(|path| {
-        path.strip_prefix(folder)
-            .and_then(|rest| rest.strip_prefix('/'))
-            .and_then(|rest| rest.rsplit('/').next())
-            == Some(program)
     })
 }
 
@@ -155,7 +208,7 @@ impl Report {
     pub fn verdict(&self) -> Verdict {
         if self.unread() > 0 {
             Verdict::CannotTell
-        } else if self.count(online) < self.0.len() {
+        } else if self.count(online) < self.entries.len() || self.prune.is_some() {
             Verdict::NotHealthy
         } else {
             Verdict::Healthy
@@ -163,11 +216,17 @@ impl Report {
     }
 
     fn unread(&self) -> usize {
-        self.0.iter().filter(|entry| entry.runner.is_err()).count()
+        self.entries
+            .iter()
+            .filter(|entry| entry.runner.is_err())
+            .count()
     }
 
     fn count(&self, is: impl Fn(&State) -> bool) -> usize {
-        let read = self.0.iter().filter_map(|entry| entry.runner.as_ref().ok());
+        let read = self
+            .entries
+            .iter()
+            .filter_map(|entry| entry.runner.as_ref().ok());
         read.filter(|runner| is(&runner.state)).count()
     }
 }
@@ -179,7 +238,7 @@ fn online(state: &State) -> bool {
 /// The verdict, a table of the runners, then a line for each one that needs attention.
 impl fmt::Display for Report {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let all = self.0.len();
+        let all = self.entries.len();
         match self.verdict() {
             Verdict::Healthy if all == 0 => {
                 return write!(f, "Healthy: there are no runners here.");
@@ -193,7 +252,9 @@ impl fmt::Display for Report {
             }
             Verdict::NotHealthy => {
                 let off = all - self.count(online);
-                write!(f, "Not healthy: {off} of {all} runners not online.")?;
+                let runners = (off > 0).then(|| format!("{off} of {all} runners not online."));
+                let wrong: Vec<String> = runners.into_iter().chain(self.prune.clone()).collect();
+                write!(f, "Not healthy: {}", wrong.join(" Also, "))?;
             }
             Verdict::CannotTell => {
                 let unread = self.unread();
@@ -203,8 +264,10 @@ impl fmt::Display for Report {
                 )?;
             }
         }
-        write!(f, "\n\n{}", table(&self.rows()))?;
-        let problems: Vec<String> = self.0.iter().filter_map(problem).collect();
+        if all > 0 {
+            write!(f, "\n\n{}", table(&self.rows()))?;
+        }
+        let problems: Vec<String> = self.entries.iter().filter_map(problem).collect();
         if !problems.is_empty() {
             write!(f, "\n\n{}", problems.join("\n"))?;
         }
@@ -215,13 +278,13 @@ impl fmt::Display for Report {
 impl Report {
     fn rows(&self) -> Vec<[String; 6]> {
         let counted = |entry: &Entry| matches!(&entry.runner, Ok(r) if r.disk_bytes.is_some());
-        let disk = if self.0.iter().any(counted) {
+        let disk = if self.entries.iter().any(counted) {
             "DISK"
         } else {
             ""
         };
         let head = ["RUNNER", "REPOSITORY", "STATE", "HOOKS", "VERSION", disk];
-        let runners = self.0.iter().filter_map(|entry| {
+        let runners = self.entries.iter().filter_map(|entry| {
             let runner = entry.runner.as_ref().ok()?;
             let or_none = |text: String| if text.is_empty() { "none".into() } else { text };
             Some([

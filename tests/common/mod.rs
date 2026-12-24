@@ -3,8 +3,9 @@
 #![allow(dead_code)]
 
 use std::fs;
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -73,4 +74,87 @@ pub fn offenders(
             (!found.is_empty()).then(|| format!("{path}: {found:?}"))
         })
         .collect()
+}
+
+/// A home folder with runners in it.
+pub struct Home {
+    pub scratch: Scratch,
+}
+
+impl Home {
+    pub fn new() -> Home {
+        let scratch = Scratch::new("status");
+        fs::create_dir(scratch.path.join("runners")).expect("make the runners folder");
+        Home { scratch }
+    }
+
+    /// Copies a fixture in as the runner `name`, with the hook its setup script writes.
+    pub fn runner(&self, name: &str, fixture: &str) -> PathBuf {
+        let runners = fs::canonicalize(self.scratch.path.join("runners")).expect("runners folder");
+        let folder = runners.join(name);
+        copy(&Path::new("tests/fixtures/runners").join(fixture), &folder);
+        if !folder.join("bin").exists() {
+            // As the runner leaves it after updating itself.
+            symlink("bin.2.338.2", folder.join("bin")).expect("link bin");
+        }
+        let hook = folder.join("after-job.sh");
+        let env = format!(
+            "LANG=en_US.UTF-8\nACTIONS_RUNNER_HOOK_JOB_COMPLETED={}\nSOME_TOKEN=never-shown\n",
+            hook.display()
+        );
+        fs::write(folder.join(".env"), env).expect("write .env");
+        folder
+    }
+
+    pub fn status(&self) -> (Option<i32>, String, String) {
+        self.run(&["status"])
+    }
+
+    pub fn run(&self, args: &[&str]) -> (Option<i32>, String, String) {
+        let Output {
+            status,
+            stdout,
+            stderr,
+        } = Command::new(COLDFRAME)
+            .args(args)
+            .env("HOME", &self.scratch.path)
+            .output()
+            .expect("coldframe runs");
+        let text = |bytes| String::from_utf8(bytes).expect("status prints UTF-8");
+        (status.code(), text(stdout), text(stderr))
+    }
+}
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir(to).expect("make a folder");
+    for entry in fs::read_dir(from).expect("read a fixture folder") {
+        let entry = entry.expect("read a fixture entry");
+        let (source, target) = (entry.path(), to.join(entry.file_name()));
+        let kind = entry.file_type().expect("read an entry's kind");
+        if kind.is_dir() {
+            copy(&source, &target);
+        } else {
+            fs::copy(&source, target).expect("copy a file");
+        }
+    }
+}
+
+/// A real process running as one of a runner's programs, stopped when dropped.
+pub struct StandIn(Child);
+
+impl StandIn {
+    pub fn start(folder: &Path, program: &str) -> StandIn {
+        let path = folder.join("bin").join(program);
+        if !path.exists() {
+            symlink("/bin/sleep", &path).expect("link the stand-in");
+        }
+        StandIn(Command::new(path).arg("600").spawn().expect("stand-in"))
+    }
+}
+
+impl Drop for StandIn {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
 }
