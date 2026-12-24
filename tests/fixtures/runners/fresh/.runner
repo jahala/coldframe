@@ -1,0 +1,11 @@
+﻿{
+  "agentId": 12,
+  "agentName": "example-mac-beta",
+  "poolId": 1,
+  "poolName": "Default",
+  "serverUrl": "https://pipelines.example.com/example/",
+  "gitHubUrl": "https://github.com/example/beta",
+  "workFolder": "_work",
+  "useV2Flow": true,
+  "serverUrlV2": "https://broker.example.com/"
+}

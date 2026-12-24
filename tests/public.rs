@@ -33,6 +33,9 @@ fn machine_paths() -> [String; 3] {
     ]
 }
 
+/// tend's own renderer, which shows a made-up path in an example.
+const RENDERER: &str = "docs/tend/loop.js";
+
 /// The private names a text carries, compared by hash. A word is letters, digits and hyphens. A
 /// name can sit inside a longer word, as in the runner folder `<name>-1`, and can hold a hyphen
 /// itself, so every run of a word's hyphenated parts is compared.
@@ -94,7 +97,12 @@ fn no_file_carries_a_machine_path_or_a_private_project_name() {
         |path, text| {
             let named = format!("{path}\n{text}");
             let names = private_names(&named, &PRIVATE_NAMES);
-            personal_paths(&named)
+            let paths = if path == RENDERER {
+                Vec::new()
+            } else {
+                personal_paths(&named)
+            };
+            paths
                 .into_iter()
                 .chain(names.iter().map(|_| "a private name".to_string()))
                 .collect()

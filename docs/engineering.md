@@ -33,7 +33,7 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 | Guardrail 4: a slot can slow CI, never stall it | a slot held by a dead process is reclaimed; a full cap lets the job run after the ceiling | nothing yet: slots, not shaped yet |
 | Guardrail 5: hooks never call GitHub or read a key | hooks run with a `gh` on PATH that records any call, and an empty home folder | nothing yet: adopt, and the started hook with slots |
 | Guardrail 6: refuses a self-hosted runner on a public repository | `runner add` refuses on a recorded public repository's answer | nothing yet: runner add, not shaped yet |
-| Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | nothing yet: status, and the survey, not shaped yet |
+| Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | nothing calls GitHub yet; the guard lands with the survey, not shaped yet |
 | Guardrail 8: its own data has a lifetime | a test per store in `docs/architecture.md`, "Data and its lifetime" | partly: test runs, by `scripts/test.sh` and `scripts/hygiene.sh`; the rest land with each store |
 | Never writes "pass" (`AGENTS.md`, "What coldframe is not") | no command's output carries a pass verdict | nothing yet: run-scope |
 | Delete with `trash`, never `rm` (hard limits) | `tests/hard_limits.rs` for coldframe's code; the owner's hedge policy for agents | held |
@@ -49,6 +49,8 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 | The core page within 150 lines, a one-line `CLAUDE.md`, and every path the core page, the README, architecture and engineering cite or link resolves (the garden's fit check F7) | `tests/references.rs` | held |
 | Every CI job runs on GitHub's hosted macOS runners and never on a self-hosted one, and actions pinned to a commit (`AGENTS.md`, "How work lands") | `tests/workflow.rs` | held |
 | No path on the owner's machine and no name of a private project in any file or file name (`AGENTS.md`, "How work lands") | `tests/public.rs`, which keeps the names only as hashes | held for files; nothing holds commit messages yet |
+| A failure to read is never reported as healthy or unhealthy (`docs/architecture.md`, "Exit codes") | `tests/status.rs` | held |
+| No value from a runner's `.env` is shown, other than the names of its hooks | `tests/status.rs` | held |
 | Usage errors exit 2 and write nothing, and no argument or closed output crashes the command (`docs/architecture.md`, "Exit codes") | `tests/cli.rs` | held |
 | The README's examples run and print what they show (`README.md`) | `tests/readme.rs` | held |
 | A run leaves nothing behind, even when killed | `scripts/test.sh` and `scripts/hygiene.sh` | held |

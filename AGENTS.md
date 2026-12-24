@@ -42,6 +42,7 @@ The suite runs in under a second, so every change runs all of it. A changed-only
 | Moment | Command | What it runs | Measured |
 |---|---|---|---|
 | Every pull request | `scripts/test.sh`, then `scripts/hygiene.sh` | the whole suite, then a run killed part-way, each failing if anything is left behind | 0.2 to 0.5 s warm, about 3 s from a cold build as CI builds; 0.3 to 0.6 s for the killed run |
+| A change to status | `scripts/status-matches-services.sh`, on a Mac with runners | status against the Mac's own service list | under 1 s |
 | A pull request touching what a heavy test measures | none yet | heavy tests arrive with the prune, load and slot work, each with its own command | |
 | The main line after each merge | the same as every pull request, on the push to master | everything | |
 | A release | none yet: the owner tags, then `cargo install --locked --git` at the tag on a clean machine | | |

@@ -76,3 +76,15 @@ Alternatives turned down: a longer list of words, which misses the next one, and
 ## 14. A broken map does not block a merge
 
 2026-12-24. The audit suggested that the branch rule on master also name the `map` job. The owner was unsure and leaned against it, so nothing changed: only `check` blocks a merge. The map job still runs, and a red one is read before merging.
+
+## 15. Status reads this Mac and never calls GitHub
+
+2026-12-24. Status could have asked GitHub whether each runner is online. On the owner's Mac, a running `Runner.Listener` and `Runner.Worker` gave the same answer as GitHub for all 23 registered runners. Reading locally needs no key and no network, so status also works in a job hook's session and when GitHub is down. The last error in the runner's own log says what GitHub would not: 6 of the 10 stopped runners had lost their registration.
+
+Disk use is counted only when `--disk` asks. The owner's 25 runners hold 540,000 files, and counting them took 8 to 34 seconds on a busy Mac and added to its load. The verdict does not need it, and a health check that is slow is one nobody runs.
+
+The last prune and the notification moved from the status loop to the prune loop. There is no prune to report yet, and a notification needs the schedule that prune brings.
+
+## 16. CI follows the installed tend
+
+2026-12-24. The installed tend moved from `d716545` to `4e88aee`, which asks for one-sentence summaries and plain titles, and adds overview pages to the map. The map follows, and CI pins that commit, so the tend that writes a stamp is the tend that checks it. This replaces the pin in decision 10.
