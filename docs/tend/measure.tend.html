@@ -7,8 +7,11 @@
 <body>
 <noscript>This page renders its markdown payload with JavaScript. Enable JavaScript, or read the raw payload in the page source.</noscript>
 <script type="text/markdown" id="loop">
-# measure: the job timeline that every before-and-after claim stands on
-**Goal.** `coldframe measure --since 14d` draws the CI job timeline per repository and for the whole machine, minute by minute: jobs queued against jobs running. It is the instrument for every claim the project loop makes, and its first answer decides whether a machine-wide cap is worth building: if CI ran above the cap (6 jobs, a third of the cores) in under 5 percent of busy minutes, the cap changes nothing and slots are not built.
+# The job timeline that every before-and-after claim stands on
+**Goal.** `coldframe measure --since 14d` shows the self-hoster, minute by minute, how many CI jobs were queued and how many ran, per repository and for the whole machine.
+
+## Why it exists
+It is the instrument for every claim the project loop makes. Its first answer decides whether a machine-wide cap is worth building: if CI ran above the cap (6 jobs, a third of the cores) in under 5 percent of busy minutes, the cap changes nothing and slots are not built.
 
 ## Tests
 - [ ] (code) on the jobs recorded over the CI review's window, measure reproduces the review's hand count for the heaviest project's heavy jobs, about 10 minutes queued and up to 19 minutes waiting for a quiet machine, each within one minute · tests/measure.rs · reads: tests/fixtures/measure/
@@ -16,7 +19,7 @@
 - [ ] (human) the 14-day report, kept in the private notes repository, states the share of busy minutes above the cap, and the owner and plotplot read the slots decision from it
 
 ## For
-- #the-self-hoster
+- #the-self-hoster#load-bounded
 
 ## Tried
 - 2026-11-05 the handover asks for this first as a script, before the binary carries it; the binary's version then has to give the script's answer on the same recorded jobs

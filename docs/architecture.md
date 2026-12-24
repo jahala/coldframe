@@ -7,26 +7,29 @@ coldframe is one Rust binary. It runs from a runner's job hooks, from LaunchAgen
 The core decides, and the edge does the I/O.
 
 - **The core** is every file under `src/` except the edge. Its functions take data and return data: which slot to take, what to prune, what a run left behind, which survey findings hold. It does not touch the disk, the clock, the environment, the process table, the network or the terminal. It is the library crate, and `src/lib.rs` builds it without Rust's standard library (`no_std`), so the compiler refuses any of those.
-- **The edge** is the binary crate, which the library cannot call: `src/main.rs`, and the files under src/edge/ once the first command that reads the machine lands (the status loop). It reads what the core needs, passes it in, and acts on the answer: it prints, moves files to the Trash, starts and stops processes, and calls `gh`.
+- **The edge** is the binary crate, which the library cannot call: `src/main.rs`, and the files under `src/edge/`. It reads what the core needs, passes it in, and acts on the answer: it prints, moves files to the Trash, starts and stops processes, and calls `gh`.
 - **Time, the home folder and every root folder are passed in.** The core never asks for today's date or for `~`. Tests pass their own.
-- **One door to GitHub.** Every `gh` call will go through one edge function with a list of the endpoints it may call. Job hooks never reach it.
+- **One door to GitHub.** Nothing calls GitHub today. When the survey does, every `gh` call goes through one edge function with a list of the endpoints it may call. Job hooks never reach it.
 
 The compiler holds this rule, and `tests/shape.rs` closes the two ways around it: the library taking the standard library back, and the binary growing modules outside the edge. A core file uses `alloc` for strings and lists, and `BTreeMap` where it would use a hash map. It takes a path as text, since `std::path::Path` can read the disk.
 
 ## Built so far
 
-Only the command's conventions: `coldframe --version` and `coldframe --help`. `src/lib.rs` reads the arguments and `src/main.rs` prints the answer. The commands arrive in the order of the map, `docs/tend/coldframe.tend.html`, and each one joins the usage line in `src/lib.rs`.
+- `src/cli.rs` reads the arguments. Each command joins its usage line as it lands.
+- `coldframe status`: `src/edge/runners.rs` reads each runner's folder in `~/runners`, `src/edge/processes.rs` lists the running programs, and `src/status.rs` decides. A runner is online when a `Runner.Listener` started from its folder is running, and busy when a `Runner.Worker` is.
+
+The other commands arrive in the order of the map, `docs/tend/coldframe.tend.html`.
 
 ## Exit codes
 
 | Code | Meaning | From |
 |---|---|---|
 | 0 | done, or healthy | now |
-| 1 | unhealthy, or the run it watched failed or left something behind | status |
+| 1 | not healthy, or, from the run scope on, the run it watched failed or left something behind | now |
 | 2 | a usage error; nothing is written | now |
-| 3 | coldframe cannot tell you: it could not write its answer, or, from status on, could not read what it needs | now |
+| 3 | coldframe cannot tell you: it could not write its answer, or could not read what it needs | now |
 
-A failure to read is never reported as healthy or unhealthy. A reader that stops reading early, as `head` does, is not an error. `tests/cli.rs` holds codes 0, 2 and 3 as they stand today.
+A failure to read is never reported as healthy or unhealthy. A reader that stops reading early, as `head` does, is not an error. `tests/cli.rs` and `tests/status.rs` hold all four codes.
 
 ## What coldframe may write and delete
 
@@ -50,4 +53,4 @@ Every store that grows says what it keeps and what removes the rest. The rule la
 
 ## Dependencies
 
-None yet. Each one added names why in its pull request, and the standard library comes first.
+`serde_json`, without the standard library, because GitHub's runner keeps its registration and its version in JSON. Each one added names why in its pull request, and the standard library comes first.

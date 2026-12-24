@@ -1,0 +1,4 @@
+[2026-12-18 10:46:16Z INFO Listener] Listener process started
+[2026-12-18 10:46:17Z ERR  Terminal] WRITE ERROR: An error occurred: Get next message failed with non-retryable error.
+[2026-12-18 10:46:54Z ERR  Terminal] WRITE ERROR: Failed to create a session. The runner registration has been deleted from the server, please re-configure. Runner registrations are automatically deleted for runners that have not connected to the service recently.
+[2026-12-18 10:46:17Z INFO Listener] Runner execution has finished with return code 1

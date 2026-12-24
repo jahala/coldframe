@@ -17,8 +17,16 @@ fn placeholder_markers() -> [String; 5] {
     ]
 }
 
-/// tend's renderer, copied beside the map as tend writes it. Its prose is tend's.
-const VENDORED: [&str; 2] = ["docs/tend/loop.css", "docs/tend/loop.js"];
+/// tend's renderer and its views, written beside the map by tend. Their prose is tend's.
+const VENDORED: [&str; 7] = [
+    "docs/tend/loop.css",
+    "docs/tend/loop.js",
+    "docs/tend/map.js",
+    "docs/tend/components.html",
+    "docs/tend/first.html",
+    "docs/tend/index.html",
+    "docs/tend/overview.html",
+];
 
 fn em_dashes(text: &str) -> bool {
     text.contains('\u{2014}')

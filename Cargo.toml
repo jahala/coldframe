@@ -4,3 +4,8 @@ version = "0.1.0"
 edition = "2024"
 description = "The bench where a change's tests run before it goes out, on the owner's own machines."
 publish = false
+
+[dependencies]
+# GitHub's runner keeps its registration and its version in JSON. No standard library, so the
+# core can read it.
+serde_json = { version = "1", default-features = false, features = ["alloc"] }

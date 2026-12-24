@@ -6,18 +6,23 @@ It is one binary. There is no server and no daemon: the runners' job hooks run i
 
 **[plotplot.ai/coldframe](https://plotplot.ai/coldframe/)** shows what it will look like.
 
-**Status: under construction.** The binary builds, checks its own rules and names its version. Its commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
+**Status: under construction.** `coldframe status` works today. The other commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
 
 ```
 $ coldframe --version
 coldframe 0.1.0
 ```
 
+## What it does today
+
+`coldframe status` answers whether CI on this Mac is healthy. It reads the runners in `~/runners` and the programs that are running, and it never calls GitHub. It names each runner with its repository, whether it is idle, busy or stopped, its hooks and its version. `coldframe status --disk` counts each runner's disk use too, which takes seconds instead of an instant. For a stopped runner it shows the last error in the runner's log.
+
+It exits 0 when every runner is online, 1 when one is not, and 3 when it could not read what it needs.
+
 ## What it will do
 
 | Command | What it does |
 |---|---|
-| `coldframe status` | Is CI on this Mac healthy? Every runner online, busy or idle, its disk use, and the last prune. Exits non-zero when not. |
 | `coldframe prune` | Moves old runner logs, superseded runner versions and update leftovers to the Trash. |
 | `coldframe runner adopt` | Points every runner's job hooks at coldframe, restarting each one only while it is idle. |
 | `coldframe measure` | The job timeline per repository and for the whole machine: time queued against time running. |
