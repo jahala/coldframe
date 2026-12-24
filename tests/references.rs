@@ -3,13 +3,15 @@
 //! path they cite resolving in the tree.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+/// The documents that describe the tree as it is now. The decision log is not one of them: a
+/// decision may name a file that a later one removed.
 const DOCUMENTS: [&str; 4] = [
     "AGENTS.md",
+    "README.md",
     "docs/architecture.md",
     "docs/engineering.md",
-    "docs/decisions.md",
 ];
 const FILE_KINDS: [&str; 11] = [
     "md", "rs", "toml", "json", "yml", "yaml", "html", "sh", "css", "js", "lock",
@@ -41,6 +43,18 @@ fn cited_paths(text: &str) -> Vec<String> {
     found
 }
 
+/// The repository paths a document links to, without their `#section`.
+fn linked_paths(text: &str) -> Vec<String> {
+    text.split("](")
+        .skip(1)
+        .filter_map(|rest| rest.split(')').next())
+        .filter(|target| !target.contains("://"))
+        .filter_map(|target| target.split('#').next())
+        .filter(|path| !path.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 #[test]
 fn the_core_page_holds_at_most_150_lines() {
     let text = fs::read_to_string("AGENTS.md").expect("AGENTS.md is missing");
@@ -58,7 +72,7 @@ fn the_instruction_file_is_one_line_that_imports_the_core_page() {
 
 #[test]
 fn the_core_page_and_the_documents_exist() {
-    for doc in DOCUMENTS {
+    for doc in DOCUMENTS.into_iter().chain(["docs/decisions.md"]) {
         assert!(Path::new(doc).is_file(), "{doc} is missing");
     }
 }
@@ -67,10 +81,14 @@ fn the_core_page_and_the_documents_exist() {
 fn every_path_the_documents_cite_resolves_in_the_tree() {
     let mut missing = Vec::new();
     for doc in DOCUMENTS {
-        let text = fs::read_to_string(doc).unwrap_or_default();
-        for path in cited_paths(&text) {
-            if !Path::new(&path).exists() {
-                missing.push(format!("{doc} cites {path}"));
+        let text = fs::read_to_string(doc).unwrap_or_else(|e| panic!("cannot read {doc}: {e}"));
+        // A link resolves from its document's folder, a backticked path from the root.
+        let folder = Path::new(doc).parent().expect("a document has a folder");
+        let linked = linked_paths(&text).into_iter().map(|p| folder.join(p));
+        let cited = cited_paths(&text).into_iter().map(PathBuf::from);
+        for path in cited.chain(linked) {
+            if !path.exists() {
+                missing.push(format!("{doc} cites {}", path.display()));
             }
         }
     }
@@ -89,4 +107,10 @@ fn a_cited_path_is_a_backticked_repository_path_never_another_repositorys() {
         cited_paths(&text),
         ["AGENTS.md", "docs/architecture.md", "src/"]
     );
+}
+
+#[test]
+fn a_linked_path_is_a_relative_link_without_its_section() {
+    let text = "[a](docs/x.md#shape), [b](#here), [c](https://example.com/y.md) and [d](LICENSE).";
+    assert_eq!(linked_paths(text), ["docs/x.md", "LICENSE"]);
 }

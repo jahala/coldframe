@@ -1099,7 +1099,7 @@
     const briefing = [...doc.tried].reverse().find((t) => t.includes("agent-drafted from the run journal"));
     return '<h2 id="failed">What failed <span style="font-family:var(--mono);font-size:13px;color:var(--text-muted);font-weight:400">\u2014 the briefing</span></h2><div class="lp-fail">' + failing.map(
       ({ check, n }) => `<p class="lp-fail__check"><span class="lp-fail__id">c${n}</span> ${mdInline(check.claim)}${check.evidence !== "" ? ` <span class="lp-fail__evidence">\xB7 ${esc(check.evidence)}</span>` : ""}</p>`
-    ).join("") + (briefing !== void 0 ? `<p class="lp-fail__briefing">${mdInline(briefing)}</p>` : "") + '<p class="lp-fail__decision"><b>The one decision:</b> is the check too strict, or is the work wrong? Refute the claim and reshape it \u2014 or fix the work and let <code>tend2 verify</code> re-earn the pass.</p></div>';
+    ).join("") + (briefing !== void 0 ? `<p class="lp-fail__briefing">${mdInline(briefing)}</p>` : "") + '<p class="lp-fail__decision"><b>The one decision:</b> is the check too strict, or is the work wrong? Refute the claim and reshape it \u2014 or fix the work and let <code>tend verify</code> re-earn the pass.</p></div>';
   }
 
   // src/core/evalspec.ts
@@ -1204,7 +1204,7 @@
   // src/render/paths.ts
   function penCommand(file, check, verdict) {
     const reason = verdict === "refute" ? ' --why "<reason>"' : "";
-    return `tend2 verify ${file} --${verdict} ${check}${reason}`;
+    return `tend verify ${file} --${verdict} ${check}${reason}`;
   }
   function loopIdFromHref(href) {
     const path = href.split(/[?#]/)[0] ?? "";
@@ -1214,11 +1214,11 @@
     } catch {
       return null;
     }
-    const match = name.match(/^(.+)\.tend2\.html$/);
+    const match = name.match(/^(.+)\.tend\.html$/);
     return match === null ? null : match[1];
   }
   function pagePaths(href, id) {
-    const relative = { file: `${id}.tend2.html`, dir: ".", local: false };
+    const relative = { file: `${id}.tend.html`, dir: ".", local: false };
     if (!href.startsWith("file://")) return relative;
     const path = decodeURIComponent(href.replace(/^file:\/\/[^/]*/, "").replace(/[?#].*$/, ""));
     const normalized = /^\/[A-Za-z]:/.test(path) ? path.slice(1) : path;
@@ -1383,7 +1383,7 @@
         `lp-flow__node lp-flow__moment lp-flow__node--${flowNodeClass(moment.id, states)}`,
         `#${moment.id}`,
         moment.text,
-        `${moment.id}.tend2.html`
+        `${moment.id}.tend.html`
       );
     }
     if (outcome !== null) node("lp-flow__node lp-flow__node--outcome", "Outcome", outcome, null);
@@ -1431,7 +1431,7 @@
     solvedBy: "the loops that close this"
   };
   function linkList(ids, tag) {
-    return ids.map((id) => `<li><span class="tag">${tag}</span><a href="${esc(id)}.tend2.html">${esc(id)}</a></li>`).join("");
+    return ids.map((id) => `<li><span class="tag">${tag}</span><a href="${esc(id)}.tend.html">${esc(id)}</a></li>`).join("");
   }
   function renderEdge(doc, edge, ctx) {
     const ids = doc[edge];
@@ -1479,10 +1479,10 @@
     const chips = [];
     if (doc.kind === "loop" && doc.checks.length > 0) chips.push(`<span class="lp-chip">${doc.checks.length} tests</span>`);
     if (doc.children.length > 0) chips.push(`<span class="lp-chip">${doc.children.length} children</span>`);
-    for (const id of doc.forIds) chips.push(`<a class="lp-chip" href="${esc(id)}.tend2.html">for ${esc(id)}</a>`);
+    for (const id of doc.forIds) chips.push(`<a class="lp-chip" href="${esc(id)}.tend.html">for ${esc(id)}</a>`);
     const articleHtml = renderNarrative(payload, ctx) + renderShapeSection(doc, ctx) + renderFlowSection(doc, states) + renderChecksSection(doc, ctx) + (doc.kind === "sample" ? "" : renderFailureSection(doc)) + renderJobsSection(doc) + renderSignalsSection(doc);
     const showGoal = doc.dek !== "" || ctx.editing;
-    const html = '<header class="lp-top">' + (project !== "" ? `<a class="lp-top__project" href="${slug(project)}.tend2.html">${esc(project)}</a><span class="lp-top__sep">/</span><span class="lp-top__page">${esc(pageId)}</span>` : `<span class="lp-top__project">${esc(pageId)}</span>`) + penBarHtml(ctx) + "</header>" + refusalHtml(ctx) + `<section class="lp-hero"><div class="lp-hero__inner"><div><div class="lp-kicker">${kicker}</div><h1 class="lp-hero__title"${editable(ctx, { region: "title" }, "name this page")}>${mdInline(doc.title)}</h1>` + (showGoal ? `<p class="lp-hero__goal"${editable(ctx, { region: "goal" }, "why does this exist?")}>${mdInline(doc.dek)}</p>` : "") + (chips.length > 0 ? `<div class="lp-chips">${chips.join("")}</div>` : "") + "</div>" + renderProofCard(doc, state) + '</div></section><div class="lp-band"><div class="lp-band__inner">' + renderToc(articleHtml) + `<article class="lp-article">${articleHtml}</article>` + renderRail(doc, ctx) + '</div></div><footer class="lp-foot"><div class="lp-foot__inner"><span>one markdown payload \xB7 one shared renderer</span><span>renders offline from file://</span><span>state is derived \u2014 never hand-set</span></div></footer>' + grantHtml(ctx);
+    const html = '<header class="lp-top">' + (project !== "" ? `<a class="lp-top__project" href="${slug(project)}.tend.html">${esc(project)}</a><span class="lp-top__sep">/</span><span class="lp-top__page">${esc(pageId)}</span>` : `<span class="lp-top__project">${esc(pageId)}</span>`) + penBarHtml(ctx) + "</header>" + refusalHtml(ctx) + `<section class="lp-hero"><div class="lp-hero__inner"><div><div class="lp-kicker">${kicker}</div><h1 class="lp-hero__title"${editable(ctx, { region: "title" }, "name this page")}>${mdInline(doc.title)}</h1>` + (showGoal ? `<p class="lp-hero__goal"${editable(ctx, { region: "goal" }, "why does this exist?")}>${mdInline(doc.dek)}</p>` : "") + (chips.length > 0 ? `<div class="lp-chips">${chips.join("")}</div>` : "") + "</div>" + renderProofCard(doc, state) + '</div></section><div class="lp-band"><div class="lp-band__inner">' + renderToc(articleHtml) + `<article class="lp-article">${articleHtml}</article>` + renderRail(doc, ctx) + '</div></div><footer class="lp-foot"><div class="lp-foot__inner"><span>one markdown payload \xB7 one shared renderer</span><span>renders offline from file://</span><span>state is derived \u2014 never hand-set</span></div></footer>' + grantHtml(ctx);
     return { html, doc, state, title: pageId + (project !== "" ? ` \xB7 ${project}` : "") };
   }
 
@@ -1788,7 +1788,7 @@
   }
   function delegates(text, doc, selfId) {
     const body = text.replace(/^#{1,6}\s.*$/gm, " ");
-    const linked = [...body.matchAll(/([\w][\w.-]*)\.tend2\.html/g)].map((m) => m[1]);
+    const linked = [...body.matchAll(/([\w][\w.-]*)\.tend\.html/g)].map((m) => m[1]);
     if (linked.some((id) => id !== selfId)) return true;
     const edges = /* @__PURE__ */ new Set([...doc.needs, ...doc.children, ...doc.forIds, ...doc.solvedBy]);
     return parseIds(body).some((id) => id !== selfId && edges.has(id));
@@ -1938,7 +1938,7 @@
     return edges;
   }
   function danglingEdgeMessage(edge) {
-    return `#${edge.id} in \`## ${edge.kind}\` names no ${edge.id}.tend2.html in the map directory \u2014 ` + (edge.nearest === null ? "no existing id shares a prefix with it" : `nearest existing id is #${edge.nearest}`);
+    return `#${edge.id} in \`## ${edge.kind}\` names no ${edge.id}.tend.html in the map directory \u2014 ` + (edge.nearest === null ? "no existing id shares a prefix with it" : `nearest existing id is #${edge.nearest}`);
   }
   function drawn(shape, state) {
     const escaped = state.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -2045,7 +2045,7 @@
           code: "placeholder-content",
           severity: "error",
           line: i,
-          message: "a prompt `tend2 init` planted is still here \u2014 replace the whole line with what you know, or remove it"
+          message: "a prompt `tend init` planted is still here \u2014 replace the whole line with what you know, or remove it"
         });
       }
       if (!titleSeen && /^#\s/.test(line)) {
@@ -2139,7 +2139,7 @@
         code: "stamp-unmatched",
         severity: "warn",
         line: check.line,
-        message: `stamp @${check.sha} no longer matches \u2014 ${stampMismatchWords(check.unmatched)}; the check reads as claimed until \`tend2 verify\` re-earns it`
+        message: `stamp @${check.sha} no longer matches \u2014 ${stampMismatchWords(check.unmatched)}; the check reads as claimed until \`tend verify\` re-earns it`
       });
     }
     const directoryIds = options.directoryIds ?? [];
@@ -2226,7 +2226,7 @@
   function planPageWrite(write) {
     const extracted = extractPayload(write.html);
     if (extracted === null) {
-      return { ok: false, code: "refused", error: `${write.id}.tend2.html on disk has no loop payload to replace`, issues: [] };
+      return { ok: false, code: "refused", error: `${write.id}.tend.html on disk has no loop payload to replace`, issues: [] };
     }
     if (writeIsStale(extracted.payload, write.baseline)) {
       return {
@@ -2244,7 +2244,7 @@
     if (!ruling.ok) return { ok: false, code: "refused", error: ruling.error, issues: ruling.issues };
     const html = replacePayload(write.html, write.next);
     if (html === null) {
-      return { ok: false, code: "refused", error: `${write.id}.tend2.html on disk has no loop payload to replace`, issues: [] };
+      return { ok: false, code: "refused", error: `${write.id}.tend.html on disk has no loop payload to replace`, issues: [] };
     }
     return { ok: true, html, payload: extractPayload(html).payload, issues: ruling.issues };
   }
@@ -2328,8 +2328,8 @@
     const entries = [];
     try {
       for await (const entry of folder.values()) {
-        if (entry.kind !== "file" || !entry.name.endsWith(".tend2.html")) continue;
-        const id = entry.name.slice(0, -".tend2.html".length);
+        if (entry.kind !== "file" || !entry.name.endsWith(".tend.html")) continue;
+        const id = entry.name.slice(0, -".tend.html".length);
         let html = null;
         try {
           html = await (await entry.getFile()).text();
@@ -2345,7 +2345,7 @@
   async function pickFolder(picker) {
     if (typeof picker.showDirectoryPicker !== "function") return { ok: false, error: "this browser has no folder picker" };
     try {
-      return { ok: true, folder: await picker.showDirectoryPicker({ mode: "readwrite", id: "tend2-map" }) };
+      return { ok: true, folder: await picker.showDirectoryPicker({ mode: "readwrite", id: "tend-map" }) };
     } catch (error) {
       return { ok: false, error: error instanceof Error && error.name === "AbortError" ? null : reasonOf(error) };
     }
@@ -2371,7 +2371,7 @@
       return false;
     }
   }
-  var DB = "tend2-pen";
+  var DB = "tend-pen";
   var STORE = "folders";
   function openStore(idb) {
     return new Promise((resolve) => {
@@ -3024,7 +3024,7 @@
         dirty: false,
         refusal: ""
       },
-      name: `${id}.tend2.html`,
+      name: `${id}.tend.html`,
       grantKey: grantKey(location.href),
       paint,
       picker,

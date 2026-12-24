@@ -5,8 +5,6 @@
 
 mod common;
 
-use std::fs;
-
 /// FNV-1a, 64 bits: small, stable across Rust releases, and enough to recognise a word.
 fn fnv1a(word: &str) -> u64 {
     word.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
@@ -35,14 +33,21 @@ fn machine_paths() -> [String; 3] {
     ]
 }
 
-/// The private names a text carries: each word, split on anything that is not a letter, a
-/// digit or a hyphen, compared by hash.
+/// The private names a text carries, compared by hash. A word is letters, digits and hyphens. A
+/// name can sit inside a longer word, as in the runner folder `<name>-1`, and can hold a hyphen
+/// itself, so every run of a word's hyphenated parts is compared.
 fn private_names(text: &str, hashes: &[u64]) -> Vec<String> {
     let lower = text.to_lowercase();
     let mut found: Vec<String> = lower
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
-        .filter(|word| !word.is_empty() && hashes.contains(&fnv1a(word)))
-        .map(str::to_string)
+        .flat_map(|word| {
+            let parts: Vec<&str> = word.split('-').collect();
+            (0..parts.len())
+                .flat_map(|from| (from + 1..=parts.len()).map(move |to| (from, to)))
+                .map(|(from, to)| parts[from..to].join("-"))
+                .collect::<Vec<String>>()
+        })
+        .filter(|name| !name.is_empty() && hashes.contains(&fnv1a(name)))
         .collect();
     found.sort();
     found.dedup();
@@ -67,6 +72,10 @@ fn the_detectors_flag_their_samples() {
         ["sample-private-name"]
     );
     assert_eq!(
+        private_names("~/runners/sample-private-name-1/_diag", &sample),
+        ["sample-private-name"]
+    );
+    assert_eq!(
         private_names("graft and mull", &sample),
         Vec::<String>::new()
     );
@@ -75,29 +84,21 @@ fn the_detectors_flag_their_samples() {
         personal_paths(&format!("see {home}")),
         [["/Us", "ers/"].concat()]
     );
-    assert_eq!(
-        personal_paths("see ~/actions-runner-x"),
-        Vec::<String>::new()
-    );
+    assert_eq!(personal_paths("see ~/runners/x-1"), Vec::<String>::new());
 }
 
 #[test]
 fn no_file_carries_a_machine_path_or_a_private_project_name() {
-    let mut offenders = Vec::new();
-    for path in common::own_files() {
-        let Ok(bytes) = fs::read(&path) else { continue };
-        let text = String::from_utf8_lossy(&bytes);
-        let found: Vec<String> = personal_paths(&text)
-            .into_iter()
-            .chain(
-                private_names(&text, &PRIVATE_NAMES)
-                    .into_iter()
-                    .map(|_| "a private name".to_string()),
-            )
-            .collect();
-        if !found.is_empty() {
-            offenders.push(format!("{path}: {found:?}"));
-        }
-    }
+    let offenders = common::offenders(
+        |_| true,
+        |path, text| {
+            let named = format!("{path}\n{text}");
+            let names = private_names(&named, &PRIVATE_NAMES);
+            personal_paths(&named)
+                .into_iter()
+                .chain(names.iter().map(|_| "a private name".to_string()))
+                .collect()
+        },
+    );
     assert_eq!(offenders, Vec::<String>::new());
 }
