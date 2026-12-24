@@ -32,5 +32,6 @@ It moves runner logs older than 7 days, runner versions the runner no longer poi
 - 2026-11-05 a real `bin` or `externals` folder is always the current version; only a link marks the others as superseded
 - 2026-12-24 the counts of 2026-11-05 are from before the runner folders moved to ~/runners and shrank to 25, so pre-flight counts again
 - 2026-12-24 pre-flight at $0 on the 25 runners: 754 MB to take, 1,891 logs by name, and no superseded version or update leftover, since 12 GB of those were moved by hand on 2026-11-13. 7 of the logs with old names were still being written to, so age is when a log was last written (docs/decisions.md 17)
+- 2026-12-24 the owner said yes and the schedule went live: the first run moved 1,778 of the 1,779 files its dry run listed, and left the last because its runner had taken a job; it ran for about 4 minutes at a load average above 300, because macOS runs it behind all other work, and the dry run and status alone took 0.2 s and 1.7 s with 2 MB and 8 MB of memory; nothing runs between runs
 </script>
 <script src="loop.js"></script>

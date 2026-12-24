@@ -54,11 +54,18 @@ PLIST
     echo "schedule: off"
     ;;
   run)
-    launchctl kickstart "$session/$label"
-    for _ in $(seq 1 300); do
-      if launchctl print "$session/$label" | grep -q 'state = not running'; then break; fi
-      sleep 0.2
+    # The deadline (10 minutes) only catches a hang. macOS runs this behind all other work, so
+    # on a busy Mac it takes minutes. ps, since the process first belongs to root, which kill -0
+    # may not ask about.
+    pid="$(launchctl kickstart -p "$session/$label")"
+    for _ in $(seq 1 600); do
+      ps -p "$pid" >/dev/null || break
+      sleep 1
     done
+    if ps -p "$pid" >/dev/null; then
+      echo "schedule: still running as process $pid; it writes to $log" >&2
+      exit 1
+    fi
     cat "$log"
     ;;
   *)
