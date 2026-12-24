@@ -7,20 +7,32 @@
 <body>
 <noscript>This page renders its markdown payload with JavaScript. Enable JavaScript, or read the raw payload in the page source.</noscript>
 <script type="text/markdown" id="loop">
-# status: one answer to whether CI on this Mac is healthy
-**Goal.** `coldframe status` names every runner folder on the machine with its repository, whether it is online, busy or idle, the hooks it runs and its disk use, and the last prune. It exits 0 when healthy, 1 when not, and 3 when it could not read what it needs, so a failure to read is never reported as healthy. Only an unhealthy status sends a notification.
+# One answer to whether CI on this Mac is healthy
+**Goal.** `coldframe status` tells the self-hoster which runners are online, busy or stopped, why a stopped one stopped, and by its exit code whether all is well.
+
+## Why it exists
+It names every runner folder on the machine with its repository, its state, the hook it runs and its version, and with `--disk` its disk use. It exits 0 when every runner is online, 1 when one is not, and 3 when it could not read what it needs, so a failure to read is never reported as healthy. It reads only this Mac: the runner folders and the process list. It never calls GitHub.
+
+On 2026-12-24, 10 of the owner's 25 runners had been stopped for up to six days, and nothing had said so.
 
 ## Tests
-- [ ] (code) on copies of real runner folders, credentials left out, status reads each one's repository, hooks, version and disk, a `.runner` that starts with a byte-order mark and a `bin` that is a real folder included · tests/status.rs · reads: tests/fixtures/runners/
+- [ ] (code) on copies of real runner folders, credentials left out, status reads each one's repository, hooks and version, and with `--disk` its disk use, a `.runner` that starts with a byte-order mark and a `bin` that is a real folder included · tests/status.rs · reads: tests/fixtures/runners/
 - [ ] (code) a copied runner folder with no `Runner.Listener` for it reads as offline and status exits 1; with a real process standing in as its listener, it reads as online and status exits 0 · tests/status.rs
+- [ ] (code) a runner whose worker is alive reads as busy, one folder's process never counts for another whose name starts the same, and a folder with no `.runner` reads as not registered and status exits 1 · tests/status.rs
+- [ ] (code) for a stopped runner, status shows the last error in the runner's newest log · tests/status.rs
 - [ ] (code) a runner folder status cannot read makes it exit 3, never 0 or 1 · tests/status.rs
-- [ ] (human) on the owner's Mac, status names every runner folder there is, and its online, busy and idle states match the runners' own service list
+- [ ] (code) on a Mac with runners, status names every runner folder there is, and a runner is online exactly when the service list has a process for it · scripts/status-matches-services.sh
 
 ## For
-- #the-self-hoster
+- #the-self-hoster#runners-healthy
 
 ## Tried
 - 2026-11-05 read at $0 on the owner's Mac: 31 runner folders for 17 repositories, 39 GB in all. `.runner` starts with a UTF-8 byte-order mark; `bin` and `externals` are links only on the 5 runners that updated themselves; every runner also holds `.runner_migrated`; folder names are lowercased while service labels keep GitHub's case, and one folder has no number
 - 2026-12-24 read again at $0: runner folders moved on 2026-11-13 to ~/runners/<repo>-<n>. There are 25 now, for 14 repositories. bin is a link on 9 of them, and 2 hold a service script but no .runner and no credentials, so status needs an answer for a folder that is not registered
+- 2026-12-24 read at $0 on the owner's Mac: 10 of 25 runners stopped. GitHub had deleted the registration of 6, 2 ended on a network error, and 2 folders were never registered. Each stopped service is still loaded and its last exit code is 0, so the service list alone says nothing is wrong; the newest runner log says why
+- 2026-12-24 a listener process read as online, and a worker process as busy, agreed with GitHub's own answer for all 23 registered runners, so status never calls GitHub; the one door to GitHub waits for the survey
+- 2026-12-24 the last prune and the notification moved to prune: there is no prune to report until it exists, and a notification needs the schedule prune brings
+- 2026-12-24 runner names no longer match their folder names, so status names a runner by its folder and its repository
+- 2026-12-24 counting disk use is nearly all of status's time: 540,000 files, about 8 s with 8 readers on a Mac at a load of 134. The verdict does not need it
 </script>
 <script src="loop.js"></script>

@@ -7,8 +7,11 @@
 <body>
 <noscript>This page renders its markdown payload with JavaScript. Enable JavaScript, or read the raw payload in the page source.</noscript>
 <script type="text/markdown" id="loop">
-# run-scope: a run leaves nothing behind, written once
-**Goal.** `coldframe run -- <command>` runs a command inside a scope it opens: its own temporary folder, and a record of what it started. Afterwards it reports any file outside the scope, any process still alive and any container or image left, removes what it made, and fails the run when anything leaked. It replaces the six separate designs of "a run leaves nothing behind".
+# A run leaves nothing behind, written once
+**Goal.** `coldframe run -- <command>` runs an agent's or a CI job's command in its own scope, then names anything it left behind and fails the run.
+
+## Why it exists
+The scope is its own temporary folder, and a record of what the command started. Afterwards it reports any file outside the scope, any process still alive and any container or image left, and removes what it made. It replaces the six separate designs of "a run leaves nothing behind".
 
 ## Tests
 - [ ] (code) a stray file, a live child process and a leftover container, each planted once in a copy of mull, are each reported and fail the run, while a clean run passes · tests/run_scope.rs
@@ -17,8 +20,8 @@
 - [ ] (human) for processes and containers, the known case is the owner's private project whose own end-of-run check sees them, or, if none does, the planted leaks alone, recorded as weaker evidence
 
 ## For
-- #the-building-agent
-- #the-self-hoster
+- #the-building-agent#name-the-leak
+- #the-self-hoster#nothing-behind
 
 ## Tried
 - 2026-11-05 plotplot's ruling: files are proved against mull's check, and graft is replaced, since it has no end-of-run check (docs/decisions.md 2)

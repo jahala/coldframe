@@ -7,8 +7,11 @@
 <body>
 <noscript>This page renders its markdown payload with JavaScript. Enable JavaScript, or read the raw payload in the page source.</noscript>
 <script type="text/markdown" id="loop">
-# coldframe: the bench where a change's tests run before it goes out
-**Goal.** One tool owns how tests run on a self-hoster's Mac: the self-hosted runners there and the load they put on it, and test runs that leave nothing behind. The bet is proven first on the owner's Mac, and holds if, measured by [measure](measure.tend.html) before and after, paid CI minutes stay at $0 a month, the slowest repository's heavy jobs wait less at the 90th percentile, runner disk stops growing week on week, and the projects' own "leave nothing behind" and "quiet machine" mechanisms come down to one, coldframe's. It is wrong if coldframe ends up larger than the scripts and mechanisms it replaced.
+# The bench where a change's tests run before it goes out
+**Goal.** One tool owns how tests run on a self-hoster's Mac: the runners there, the load they put on it, and test runs that leave nothing behind.
+
+## Why it exists
+The bet is proven first on the owner's Mac. It holds if, measured by [measure](measure.tend.html) before and after, paid CI minutes stay at $0 a month, the slowest repository's heavy jobs wait less at the 90th percentile, runner disk stops growing week on week, and the projects' own "leave nothing behind" and "quiet machine" mechanisms come down to one, coldframe's. It is wrong if coldframe ends up larger than the scripts and mechanisms it replaced.
 
 coldframe is one Rust binary, run by the runners' job hooks, by schedules the owner installs, and by hand; never a server, a daemon or a scheduler. The first milestone is six loops: [measure](measure.tend.html) and [the started-hook spike](started-hook.tend.html) decide whether a machine-wide cap is worth building; [status](status.tend.html), [prune](prune.tend.html) and [adopt](adopt.tend.html) are the disk fix and the runners' health; [the run scope](run-scope.tend.html) is "a run leaves nothing behind", written once. The pain they answer is on [the opportunity page](coldframe-opportunity.tend.html).
 
@@ -31,8 +34,10 @@ coldframe is one Rust binary, run by the runners' job hooks, by schedules the ow
 - #run-scope
 
 ## For
-- #the-self-hoster
-- #the-building-agent
+- #the-self-hoster#runners-healthy
+- #the-self-hoster#load-bounded
+- #the-self-hoster#nothing-behind
+- #the-building-agent#name-the-leak
 
 ## Tried
 - 2026-10-30 planted by plotplot with the brief, the guardrails and the first milestone (HANDOVER.md)

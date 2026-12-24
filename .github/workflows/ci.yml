@@ -40,7 +40,7 @@ jobs:
       - run: scripts/hygiene.sh
 
   # The map lint, with tend built from jahala/tend at the commit the owner's installed tend
-  # runs (docs/decisions.md 10). jahala/tend is private, so the checkout reads it with a
+  # runs (docs/decisions.md 16). jahala/tend is private, so the checkout reads it with a
   # read-only deploy key. GitHub gives that key to no pull request from Dependabot or a fork,
   # so there the job is skipped, and the push to master after the merge runs it.
   map:
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jahala/tend
-          ref: d716545a89b7ae7af19a7d93714fef4409c5faa0
+          ref: 4e88aee8ddca23fb9ffa969e240f2864e2298dad
           ssh-key: ${{ secrets.TEND_DEPLOY_KEY }}
           path: .tend
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
