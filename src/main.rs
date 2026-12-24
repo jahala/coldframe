@@ -11,6 +11,7 @@ use std::time::SystemTime;
 
 use coldframe::cli::{Command, USAGE, parse, version};
 use coldframe::date::date;
+use coldframe::measure::{self, Ask, Window};
 use coldframe::prune::{self, Plan};
 use coldframe::status::{LastPrune, Report, Verdict, notice, report};
 
@@ -37,6 +38,10 @@ fn main() -> ExitCode {
                 answer(&text, DONE);
                 complain(&problems.join("\ncoldframe: "), NOT_HEALTHY)
             }
+            Err(why) => complain(&why, CANNOT_TELL),
+        },
+        Ok(Command::Measure { days, ask }) => match measure(days, &ask) {
+            Ok(report) => answer(&report.to_string(), DONE),
             Err(why) => complain(&why, CANNOT_TELL),
         },
         Err(why) => complain(&format!("{why}\n{USAGE}"), USAGE_ERROR),
@@ -87,6 +92,17 @@ fn read_report(disk: bool) -> Result<Report, String> {
     let last = edge::prune::last(&places.own)?;
     let now = seconds(SystemTime::now());
     Ok(report(folders, &edge::processes::programs()?, last, now))
+}
+
+fn measure(days: u16, ask: &Ask) -> Result<measure::Report, String> {
+    const DAY: u64 = 24 * 60 * 60;
+    let repositories = edge::runners::repositories(&places()?.runners)?;
+    let to = seconds(SystemTime::now());
+    let from = to.saturating_sub(u64::from(days) * DAY);
+    // GitHub gives up on a job that queued for a day, so a job of an earlier day may still have
+    // queued or run within the window.
+    let jobs = edge::github::jobs(&repositories, from.saturating_sub(DAY))?;
+    Ok(measure::report(&jobs, Window { from, to }, ask))
 }
 
 struct Pruned {

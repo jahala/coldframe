@@ -33,7 +33,7 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 | Guardrail 4: a slot can slow CI, never stall it | a slot held by a dead process is reclaimed; a full cap lets the job run after the ceiling | nothing yet: slots, not shaped yet |
 | Guardrail 5: hooks never call GitHub or read a key | hooks run with a `gh` on PATH that records any call, and an empty home folder | nothing yet: adopt, and the started hook with slots |
 | Guardrail 6: refuses a self-hosted runner on a public repository | `runner add` refuses on a recorded public repository's answer | nothing yet: runner add, not shaped yet |
-| Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | nothing calls GitHub yet; the guard lands with the survey, not shaped yet |
+| Guardrail 7: spends nothing | the one door to GitHub refuses any endpoint not on its list | `tests/hard_limits.rs`: one file calls `gh`, to read two lists. The survey's own endpoints join that list with it |
 | Guardrail 8: its own data has a lifetime | a test per store in `docs/architecture.md`, "Data and its lifetime" | partly: test runs, by `scripts/test.sh` and `scripts/hygiene.sh`; the prune record and its folder, by `tests/prune.rs`; the rest land with each store |
 | Never writes "pass" (`AGENTS.md`, "What coldframe is not") | no command's output carries a pass verdict | nothing yet: run-scope |
 | Delete with `trash`, never `rm` (hard limits) | `tests/hard_limits.rs` for coldframe's code; the owner's hedge policy for agents | held |

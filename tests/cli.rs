@@ -38,7 +38,7 @@ fn help_prints_the_usage_and_exits_0() {
 #[test]
 fn a_usage_error_says_what_was_wrong_exits_2_and_writes_nothing() {
     let not_utf8 = OsStr::from_bytes(b"\xff");
-    let cases: [(&[&OsStr], &str); 6] = [
+    let cases: [(&[&OsStr], &str); 8] = [
         (
             &["status".as_ref(), "extra".as_ref()],
             "status does not take: extra",
@@ -53,6 +53,14 @@ fn a_usage_error_says_what_was_wrong_exits_2_and_writes_nothing() {
             &["--version".as_ref(), "extra".as_ref()],
             "--version does not take: extra",
         ),
+        (
+            &["measure".as_ref(), "--since".as_ref(), "0d".as_ref()],
+            "measure does not take: --since 0d",
+        ),
+        (
+            &["measure".as_ref(), "--step".as_ref()],
+            "measure does not take: --step",
+        ),
         (&[not_utf8], "not a command: \u{fffd}"),
     ];
     for (args, why) in cases {
@@ -63,7 +71,7 @@ fn a_usage_error_says_what_was_wrong_exits_2_and_writes_nothing() {
         assert_eq!(
             String::from_utf8_lossy(&out.stderr),
             format!(
-                "coldframe: {why}\nusage: coldframe status [--disk] [--notify] | prune [--dry-run] | --version | --help\n"
+                "coldframe: {why}\nusage: coldframe status [--disk] [--notify] | prune [--dry-run] | measure [--since <days>d] [--jobs] [--minutes] [--step <text>] | --version | --help\n"
             )
         );
         let left: Vec<_> = fs::read_dir(&scratch.path).expect("read scratch").collect();

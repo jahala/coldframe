@@ -138,6 +138,36 @@ fn only_prune_moves_files() {
     assert_eq!(offenders, Vec::<String>::new());
 }
 
+/// Every GitHub address a text names, and every way it could ask for more than an answer.
+fn github_calls(text: &str) -> Vec<String> {
+    let marks = [
+        "\"gh\"",
+        "repos/",
+        "api.github.com",
+        "\"--field",
+        "\"-f",
+        "\"-F",
+        "\"--input",
+    ];
+    let counted = marks.iter().map(|mark| (text.matches(mark).count(), mark));
+    counted
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, mark)| format!("{count} {mark}"))
+        .collect()
+}
+
+#[test]
+fn only_one_file_calls_github_and_only_to_read_two_lists() {
+    let door = fs::read_to_string("src/edge/github.rs").expect("src/edge/github.rs is missing");
+    assert_eq!(github_calls(&door), ["1 \"gh\"", "2 repos/"]);
+    assert!(door.contains(r#"["api", "--method", "GET"]"#));
+    let offenders = common::offenders(
+        |path| path.starts_with("src/") && path != "src/edge/github.rs",
+        |_, text| github_calls(text),
+    );
+    assert_eq!(offenders, Vec::<String>::new());
+}
+
 #[test]
 fn no_code_carries_a_placeholder_or_a_skipped_test() {
     let offenders = common::offenders(is_code, |_, text| placeholders(text));

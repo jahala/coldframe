@@ -9,7 +9,7 @@ The core decides, and the edge does the I/O.
 - **The core** is every file under `src/` except the edge. Its functions take data and return data: which slot to take, what to prune, what a run left behind, which survey findings hold. It does not touch the disk, the clock, the environment, the process table, the network or the terminal. It is the library crate, and `src/lib.rs` builds it without Rust's standard library (`no_std`), so the compiler refuses any of those.
 - **The edge** is the binary crate, which the library cannot call: `src/main.rs`, and the files under `src/edge/`. It reads what the core needs, passes it in, and acts on the answer: it prints, moves files to the Trash, starts and stops processes, and calls `gh`.
 - **Time, the home folder and every root folder are passed in.** The core never asks for today's date or for `~`. Tests pass their own.
-- **One door to GitHub.** Nothing calls GitHub today. When the survey does, every `gh` call goes through one edge function with a list of the endpoints it may call. Job hooks never reach it.
+- **One door to GitHub.** Every `gh` call goes through one function in `src/edge/github.rs`, which can only read, and only the lists it names: a repository's workflow runs and a run's jobs. `tests/hard_limits.rs` holds that no other file calls GitHub. Job hooks never reach it.
 
 The compiler holds this rule, and `tests/shape.rs` closes the two ways around it: the library taking the standard library back, and the binary growing modules outside the edge. A core file uses `alloc` for strings and lists, and `BTreeMap` where it would use a hash map. It takes a path as text, since `std::path::Path` can read the disk.
 
@@ -19,6 +19,7 @@ The compiler holds this rule, and `tests/shape.rs` closes the two ways around it
 - `coldframe status`: `src/edge/runners.rs` reads each runner's folder in `~/runners`, `src/edge/processes.rs` lists the running programs, and `src/status.rs` decides. A runner is online when a `Runner.Listener` started from its folder is running, and busy when a `Runner.Worker` is.
 
 - `coldframe prune`: `src/edge/prune.rs` lists where a runner leaves things behind, `src/prune.rs` chooses, and the same edge file moves them. `src/programs.rs` answers for both commands which programs run from a runner's folder.
+- `coldframe measure`: `src/edge/github.rs` reads the job records of every repository the runners in `~/runners` belong to, and `src/measure.rs` works out how long jobs queued and ran, and how many ran at once in each minute. It keeps nothing.
 - `scripts/schedule.sh` installs the one LaunchAgent, which runs prune and then `status --notify` every day at 09:00.
 
 The other commands arrive in the order of the map, `docs/tend/coldframe.tend.html`.

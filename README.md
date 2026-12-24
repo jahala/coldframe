@@ -6,7 +6,7 @@ It is one binary. There is no server and no daemon: the runners' job hooks run i
 
 **[plotplot.ai/coldframe](https://plotplot.ai/coldframe/)** shows what it will look like.
 
-**Status: under construction.** `coldframe status` and `coldframe prune` work today. The other commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
+**Status: under construction.** `coldframe status`, `coldframe prune` and `coldframe measure` work today. The other commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
 
 ```
 $ coldframe --version
@@ -23,12 +23,20 @@ It exits 0 when every runner is online and the last prune is sound, 1 when not, 
 
 `scripts/schedule.sh on` runs both every day at 09:00.
 
+`coldframe measure` answers how long CI jobs wait for this Mac and how many run on it at once. It reads the last 14 days of job records from GitHub through your own `gh`, and changes nothing. Each repository gets one row: how long its jobs queued and how long they ran. Below that, it says how much of CI's running time had more than 1, 2, 3 or more jobs at once.
+
+- `--since 30d` looks further back.
+- `--jobs` gives each job its own row.
+- `--minutes` lists every minute in which a job queued or ran.
+- `--step <text>` adds the time spent in the steps whose name holds that text.
+
+It makes one call to GitHub for each workflow run, so a busy fortnight takes a few minutes. It exits 3 when GitHub does not answer in full.
+
 ## What it will do
 
 | Command | What it does |
 |---|---|
 | `coldframe runner adopt` | Points every runner's job hooks at coldframe, restarting each one only while it is idle. |
-| `coldframe measure` | The job timeline per repository and for the whole machine: time queued against time running. |
 | `coldframe run` | Runs a test tier in its own temporary folder, then reports any file, process or container it left behind. |
 | `coldframe survey` | Reads every repository's workflows and runners for known traps, and the month's paid minutes. It changes nothing. |
 
