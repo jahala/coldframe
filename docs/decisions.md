@@ -68,3 +68,11 @@ Alternatives turned down: a longer list of words, which misses the next one, and
 ## 12. The decision log may name files that are gone
 
 2026-12-24. `tests/references.rs` used to require every path in this log to exist, so removing a file meant rewriting an old decision. It now checks the pages that describe the tree as it is: the core page, the README, architecture and engineering. That is what the garden's fit check F7 asks for.
+
+## 13. The handover is gone
+
+2026-12-24, on the owner's yes. The brief coldframe was planted with repeated the map, the design and `docs/engineering.md`, and parts of it had been overruled. What only it held is now in the Tried lines of the loops it concerns. Older entries here and on the map still name it, as history.
+
+## 14. A broken map does not block a merge
+
+2026-12-24. The audit suggested that the branch rule on master also name the `map` job. The owner was unsure and leaned against it, so nothing changed: only `check` blocks a merge. The map job still runs, and a red one is read before merging.
