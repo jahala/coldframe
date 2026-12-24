@@ -27,5 +27,7 @@ The scope is its own temporary folder, and a record of what the command started.
 - 2026-11-05 plotplot's ruling: files are proved against mull's check, and graft is replaced, since it has no end-of-run check (docs/decisions.md 2)
 - 2026-11-05 neither mull nor graft reads a port range; both ask the system for a free port, so the scope proves its temporary folder, and a port range waits for a project that reads one
 - 2026-11-05 kill criterion, from the design: if the scope misses a planted leak or flags a clean run, the projects keep their own checks and the run scope is dropped
+- 2026-12-24 preflight on the owner's Mac: 8 containers from other work were running, so comparing the containers before and after a run would blame a clean run for another's; before any build, find a way to tell whose a container is, or leave containers out and say so
+- 2026-12-24 mull's check compares git status, ignored files included, before and after, requires its temporary folder empty, and passes over Finder's .DS_Store; coldframe has to match all three
 </script>
 <script src="loop.js"></script>

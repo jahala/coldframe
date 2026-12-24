@@ -22,5 +22,6 @@ The design guesses whether a started hook can hold a job back, whether its wait 
 ## Tried
 - 2026-11-05 moved from coldframe's own runner to the notes repository's when coldframe went public (docs/decisions.md 7); plotplot registers that runner when the spike is ready
 - 2026-11-05 the hook records variable names, and values only for a short list that holds no secret; the runner's `.env` is restored after, and the runner restarted only while idle
+- 2026-12-24 the spike serves slots, so it waits for the slots decision (decision 20); if slots are dropped, so is the spike, unless keeping the Mac awake during a job is wanted for its own sake
 </script>
 <script src="loop.js"></script>
