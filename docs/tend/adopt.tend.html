@@ -27,5 +27,7 @@ The completed hook becomes `coldframe hook completed`, which clears the job's ch
 
 ## Tried
 - 2026-11-05 if a hook must be a script file rather than the binary, the hook is a two-line script that runs the binary, which needs the owner's word before it ships; the started-hook spike answers which
+- 2026-12-24 read in the runner's source, version 2.338.2 (HostContext.GetDefaultShellForScript): a hook must be a file ending in .sh, .ps1 or .js, and it is called without arguments; so the binary cannot be the hook, and adopt would replace the working after-job.sh with another script that calls coldframe
+- 2026-12-24 if slots are dropped (decision 20), no started hook is needed for them, and adopt's one gain is a hook on the one runner that has none; the proposal is to drop adopt with slots, and the owner decides
 </script>
 <script src="loop.js"></script>
