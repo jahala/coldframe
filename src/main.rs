@@ -5,11 +5,16 @@
 mod edge;
 
 use std::io::{ErrorKind, Write, stderr, stdout};
-use std::path::Path;
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::SystemTime;
 
 use coldframe::cli::{Command, USAGE, parse, version};
-use coldframe::status::{Verdict, report};
+use coldframe::date::date;
+use coldframe::prune::{self, Plan};
+use coldframe::status::{LastPrune, Verdict, notice, report};
+
+use edge::runners::seconds;
 
 const DONE: u8 = 0;
 const NOT_HEALTHY: u8 = 1;
@@ -25,24 +30,84 @@ fn main() -> ExitCode {
     match parse(&args) {
         Ok(Command::Version) => answer(&version(), DONE),
         Ok(Command::Help) => answer(USAGE, DONE),
-        Ok(Command::Status { disk }) => match status(disk) {
+        Ok(Command::Status { disk, notify }) => match status(disk, notify) {
             Ok((text, code)) => answer(&text, code),
+            Err(why) => complain(&why, CANNOT_TELL),
+        },
+        Ok(Command::Prune { dry_run }) => match prune(dry_run) {
+            Ok(Pruned { text, problems }) if problems.is_empty() => answer(&text, DONE),
+            Ok(Pruned { text, problems }) => {
+                answer(&text, DONE);
+                complain(&problems.join("\ncoldframe: "), NOT_HEALTHY)
+            }
             Err(why) => complain(&why, CANNOT_TELL),
         },
         Err(why) => complain(&format!("{why}\n{USAGE}"), USAGE_ERROR),
     }
 }
 
-fn status(disk: bool) -> Result<(String, u8), String> {
+/// Where coldframe reads and writes, all under the home folder.
+struct Places {
+    runners: PathBuf,
+    own: PathBuf,
+}
+
+fn places() -> Result<Places, String> {
     let home = std::env::var_os("HOME").ok_or("cannot find the home folder: HOME is not set")?;
-    let folders = edge::runners::read(&Path::new(&home).join("runners"), disk)?;
-    let report = report(folders, &edge::processes::programs()?);
+    let home = PathBuf::from(home);
+    Ok(Places {
+        runners: home.join("runners"),
+        own: home.join("Library/Application Support/coldframe"),
+    })
+}
+
+fn status(disk: bool, notify: bool) -> Result<(String, u8), String> {
+    let places = places()?;
+    let folders = edge::runners::read(&places.runners, disk)?;
+    let last = edge::prune::last(&places.own)?;
+    let now = seconds(SystemTime::now());
+    let report = report(folders, &edge::processes::programs()?, last, now);
+    if notify && let Some(text) = notice(&report) {
+        edge::notification::post(&text)?;
+    }
     let code = match report.verdict() {
         Verdict::Healthy => DONE,
         Verdict::NotHealthy => NOT_HEALTHY,
         Verdict::CannotTell => CANNOT_TELL,
     };
     Ok((report.to_string(), code))
+}
+
+struct Pruned {
+    text: String,
+    problems: Vec<String>,
+}
+
+fn prune(dry_run: bool) -> Result<Pruned, String> {
+    let places = places()?;
+    let now = seconds(SystemTime::now());
+    let plan = || -> Result<Vec<Plan>, String> {
+        let folders = edge::prune::read(&places.runners)?;
+        Ok(prune::plan(folders, &edge::processes::programs()?, now))
+    };
+    if dry_run {
+        let text = prune::listing(&plan()?);
+        return Ok(Pruned {
+            text,
+            problems: Vec::new(),
+        });
+    }
+    let own = edge::prune::Own::open(places.own.clone())?;
+    let plans = plan()?;
+    let bin = format!("coldframe prune {}", date(now));
+    let done = own.carry_out(&plans, &bin);
+    let problems = [prune::unread(&plans), done.problems].concat();
+    let problem = (!problems.is_empty()).then(|| problems.join("; "));
+    own.record(&LastPrune { at: now, problem })?;
+    Ok(Pruned {
+        text: prune::summary(&plans, &done.moved, &bin),
+        problems,
+    })
 }
 
 /// Prints the answer. A reader that stopped reading, as `head` does, has what it wanted.

@@ -7,6 +7,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::thread;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use coldframe::status::{Files, Folder};
 
@@ -21,9 +22,8 @@ const READERS: usize = 8;
 /// Reads every runner folder under `root`, in the order of their names.
 /// Their disk use is counted only when `disk` asks for it.
 pub fn read(root: &Path, disk: bool) -> Result<Vec<Folder>, String> {
-    let paths = runner_folders(root).map_err(|e| format!("cannot read {}: {e}", root.display()))?;
-    let waiting = Mutex::new(paths.into_iter());
-    let mut folders: Vec<Folder> = thread::scope(|scope| {
+    let waiting = Mutex::new(folders(root)?.into_iter());
+    let mut read: Vec<Folder> = thread::scope(|scope| {
         let readers: Vec<_> = (0..READERS)
             .map(|_| {
                 scope.spawn(|| {
@@ -32,18 +32,26 @@ pub fn read(root: &Path, disk: bool) -> Result<Vec<Folder>, String> {
                 })
             })
             .collect();
-        let read = readers.into_iter().map(|reader| reader.join());
-        read.collect::<Result<Vec<Vec<Folder>>, _>>()
+        let parts = readers.into_iter().map(|reader| reader.join());
+        parts.collect::<Result<Vec<Vec<Folder>>, _>>()
     })
     .map_err(|_| "a reader of the runner folders crashed".to_string())?
     .into_iter()
     .flatten()
     .collect();
-    folders.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(folders)
+    read.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(read)
 }
 
-/// The folders under `root` that hold a runner: GitHub's runner ships a `config.sh`.
+/// The folders under `root` that hold a runner, in the order of their names.
+pub fn folders(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut found =
+        runner_folders(root).map_err(|e| format!("cannot read {}: {e}", root.display()))?;
+    found.sort();
+    Ok(found)
+}
+
+/// GitHub's runner ships a `config.sh`.
 fn runner_folders(root: &Path) -> io::Result<Vec<PathBuf>> {
     let mut found = Vec::new();
     for entry in fs::read_dir(fs::canonicalize(root)?)? {
@@ -57,9 +65,8 @@ fn runner_folders(root: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 fn folder(path: &Path, disk: bool) -> Folder {
-    let name = path.file_name().unwrap_or(path.as_os_str());
     Folder {
-        name: name.to_string_lossy().into_owned(),
+        name: name(path),
         path: path.to_string_lossy().into_owned(),
         files: files(path, disk),
     }
@@ -67,29 +74,40 @@ fn folder(path: &Path, disk: bool) -> Folder {
 
 fn files(folder: &Path, disk: bool) -> Result<Files, String> {
     const MANIFEST: &str = "bin/Runner.Listener.deps.json";
-    let because = |what: &str, e: io::Error| format!("{what}: {}", plain(&e));
     let text =
-        |name: &str| if_there(fs::read_to_string(folder.join(name))).map_err(|e| because(name, e));
+        |name: &str| if_there(fs::read_to_string(folder.join(name))).map_err(|e| because(name, &e));
     Ok(Files {
         registration: text(".runner")?,
         env: text(".env")?.unwrap_or_default(),
         manifest: text(MANIFEST)?.ok_or_else(|| format!("{MANIFEST}: it is missing"))?,
-        log: newest_log(&folder.join("_diag")).map_err(|e| because("_diag", e))?,
+        log: newest_log(&folder.join("_diag")).map_err(|e| because("_diag", &e))?,
         disk_bytes: disk
             .then(|| disk_use(folder))
             .transpose()
-            .map_err(|e| because("its size", e))?,
+            .map_err(|e| because("its size", &e))?,
     })
 }
 
-/// An error in words, without Rust's `(os error 13)`.
-fn plain(error: &io::Error) -> String {
+/// What could not be read or moved, and why, without Rust's `(os error 13)`.
+pub fn because(what: &str, error: &io::Error) -> String {
     let text = error.to_string();
-    text.split(" (os error").next().unwrap_or(&text).to_string()
+    let why = text.split(" (os error").next().unwrap_or(&text);
+    format!("{what}: {why}")
+}
+
+/// The last part of a path.
+pub fn name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+
+/// A time in seconds since 1970.
+pub fn seconds(time: SystemTime) -> u64 {
+    time.duration_since(UNIX_EPOCH).map_or(0, |t| t.as_secs())
 }
 
 /// A file that is not there is an answer. Any other failure is not.
-fn if_there<T>(read: io::Result<T>) -> io::Result<Option<T>> {
+pub fn if_there<T>(read: io::Result<T>) -> io::Result<Option<T>> {
     match read {
         Ok(value) => Ok(Some(value)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),

@@ -32,8 +32,8 @@ fn em_dashes(text: &str) -> bool {
     text.contains('\u{2014}')
 }
 
-/// Deletion calls. coldframe's own code deletes nothing yet; when prune and the run scope
-/// arrive, they move files to the Trash through one function, and this list names it.
+/// Deletion calls. coldframe's own code deletes nothing: `src/edge/prune.rs` moves files to
+/// the Trash, and no other file may.
 fn deletion_calls(text: &str) -> Vec<String> {
     [
         "remove_file",
@@ -115,6 +115,25 @@ fn coldframe_s_own_code_deletes_nothing() {
     let offenders = common::offenders(
         |path| path.starts_with("src/"),
         |_, text| deletion_calls(text),
+    );
+    assert_eq!(offenders, Vec::<String>::new());
+}
+
+#[test]
+fn only_prune_moves_files() {
+    let moving = |text: &str| {
+        let calls = ["/usr/bin/trash", "fs::rename", "/bin/mv"];
+        calls
+            .into_iter()
+            .filter(|call| text.contains(call))
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    let prune = fs::read_to_string("src/edge/prune.rs").expect("src/edge/prune.rs is missing");
+    assert_eq!(moving(&prune), ["/usr/bin/trash", "fs::rename"]);
+    let offenders = common::offenders(
+        |path| path.starts_with("src/") && path != "src/edge/prune.rs",
+        |_, text| moving(text),
     );
     assert_eq!(offenders, Vec::<String>::new());
 }

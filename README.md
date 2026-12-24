@@ -6,7 +6,7 @@ It is one binary. There is no server and no daemon: the runners' job hooks run i
 
 **[plotplot.ai/coldframe](https://plotplot.ai/coldframe/)** shows what it will look like.
 
-**Status: under construction.** `coldframe status` works today. The other commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
+**Status: under construction.** `coldframe status` and `coldframe prune` work today. The other commands land one at a time, in the order of [the map](docs/tend/coldframe.tend.html).
 
 ```
 $ coldframe --version
@@ -17,13 +17,16 @@ coldframe 0.1.0
 
 `coldframe status` answers whether CI on this Mac is healthy. It reads the runners in `~/runners` and the programs that are running, and it never calls GitHub. It names each runner with its repository, whether it is idle, busy or stopped, its hooks and its version. `coldframe status --disk` counts each runner's disk use too, which takes seconds instead of an instant. For a stopped runner it shows the last error in the runner's log.
 
-It exits 0 when every runner is online, 1 when one is not, and 3 when it could not read what it needs.
+It exits 0 when every runner is online and the last prune is sound, 1 when not, and 3 when it could not read what it needs. `coldframe status --notify` also posts a notification when the answer is not healthy.
+
+`coldframe prune` moves what GitHub's runners leave behind to the Trash: logs last written more than 7 days ago, older versions of the runner, and leftovers of its updates. It leaves a busy runner alone, and never takes a file a runner did not make. `coldframe prune --dry-run` lists what would move, and why.
+
+`scripts/schedule.sh on` runs both every day at 09:00.
 
 ## What it will do
 
 | Command | What it does |
 |---|---|
-| `coldframe prune` | Moves old runner logs, superseded runner versions and update leftovers to the Trash. |
 | `coldframe runner adopt` | Points every runner's job hooks at coldframe, restarting each one only while it is idle. |
 | `coldframe measure` | The job timeline per repository and for the whole machine: time queued against time running. |
 | `coldframe run` | Runs a test tier in its own temporary folder, then reports any file, process or container it left behind. |

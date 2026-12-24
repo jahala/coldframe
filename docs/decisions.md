@@ -88,3 +88,17 @@ The last prune and the notification moved from the status loop to the prune loop
 ## 16. CI follows the installed tend
 
 2026-12-24. The installed tend moved from `d716545` to `4e88aee`, which asks for one-sentence summaries and plain titles, and adds overview pages to the map. The map follows, and CI pins that commit, so the tend that writes a stamp is the tend that checks it. This replaces the pin in decision 10.
+
+## 17. Prune goes by when a file was last written, and moves one folder to the Trash
+
+2026-12-24. Checked on the owner's 25 runners before any code:
+
+- **A log's name holds its start, not its end.** Seven logs had old names and were still being written to. Prune reads when each was last written, and always leaves the newest runner log, because status reads from it why a runner stopped.
+- **Only an older version is superseded.** While a runner updates itself, the next version sits beside the current one. Prune takes a version only when it is older than the one the link names and nothing runs from it.
+- **One folder a day.** The first prune takes about 1,900 logs. They go to the Trash in one folder, "coldframe prune" and the date, laid out by runner, so they can be found and the Trash stays readable. Each file is renamed into that folder first, which is instant, so a prune that is killed leaves nothing half moved, and the next one takes the rest.
+
+macOS has one Trash per person, whatever a test says its home is. So one test prunes for real and leaves one small folder there, as decision 6 accepts for the killed run.
+
+## 18. The daily schedule is a script, not a command
+
+2026-12-24. Prune and the health notification need a schedule, and coldframe is not a scheduler. `scripts/schedule.sh` installs one LaunchAgent, which runs prune and then `status --notify` at 09:00. Its log keeps the latest run only, so the 30-day lifetime for logs is not needed.
