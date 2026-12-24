@@ -53,7 +53,7 @@ fn cluttered(home: &Home, name: &str) -> PathBuf {
     aged(folder.join("_diag/Worker_20261101-080000-utc.log"), 1);
     aged(folder.join("bin.2.339.0"), 20);
     aged(folder.join("_diag/notes.txt"), 90);
-    aged(folder.join("_diag/Runner_mine.log"), 90);
+    aged(folder.join("_diag/Worker_mythings-myself.log"), 90);
     aged(folder.join("bin.mine"), 90);
     aged(home.scratch.path.join("runners/notes.txt"), 90);
     folder
