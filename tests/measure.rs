@@ -299,6 +299,7 @@ fn measure_asks_github_for_every_page_and_only_for_the_two_lists() {
          *) echo '{{\"total_count\":1,\"workflow_runs\":[{{\"id\":7}}]}}' ;;\n\
          esac"
     ));
+    let started = now();
     let (code, out, err) = home.run(&["measure", "--since", "2d"]);
     assert_eq!((code, err.as_str()), (Some(0), ""));
     let row = out.lines().find(|line| line.starts_with("example/alpha"));
@@ -321,15 +322,20 @@ fn measure_asks_github_for_every_page_and_only_for_the_two_lists() {
             "5 min"
         ]
     );
-    let since = date(now() - 3 * 24 * 60 * MINUTE);
     let runs = "repos/example/alpha/actions/runs";
-    assert_eq!(
-        home.calls(),
+    let expected = |since: &str| {
         [
             format!("{runs}/7/jobs?filter=all&per_page=100&page=1"),
             format!("{runs}/7/jobs?filter=all&per_page=100&page=2"),
             format!("{runs}?created=%3E%3D{since}&per_page=100&page=1"),
         ]
+    };
+    // Midnight may pass while coldframe runs.
+    let days = [started, now()].map(|time| date(time - 3 * 24 * 60 * MINUTE));
+    let calls = home.calls();
+    assert!(
+        days.iter().any(|since| calls == expected(since)),
+        "{calls:?}"
     );
 }
 
