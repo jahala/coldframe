@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use coldframe::date::date;
-use coldframe::prune::{self, Folder, Found, listing, plan};
+use coldframe::prune::{self, Folder, Found, listing, plan, summary};
 use coldframe::status::{LastPrune, notice, report};
 use common::{Home, StandIn};
 
@@ -179,12 +179,29 @@ fn a_prune_older_than_two_days_is_not_healthy_and_only_that_is_worth_a_notificat
             problem: None,
         })
     };
-    let report = |last| report(Vec::new(), &[], last, 100 * DAY);
+    let report = |last| Ok(report(Vec::new(), &[], last, 100 * DAY));
     assert_eq!(notice(&report(None)), None);
     assert_eq!(notice(&report(at(2))), None);
     assert_eq!(
         notice(&report(at(3))).as_deref(),
         Some("Not healthy: the last prune was 3 days ago.")
+    );
+    assert_eq!(
+        notice(&Err("cannot run ps".to_string())).as_deref(),
+        Some("Cannot tell: cannot run ps"),
+        "a status that could not read must not stay quiet"
+    );
+}
+
+#[test]
+fn a_prune_never_says_the_trash_has_what_it_does_not() {
+    let moved = [("alpha-1".to_string(), 3)];
+    let in_trash = summary(&[], &moved, Some("coldframe prune 2026-12-24"));
+    assert!(in_trash.ends_with("is in the Trash, in \"coldframe prune 2026-12-24\"."));
+    let waiting = summary(&[], &moved, None);
+    assert_eq!(
+        waiting,
+        "alpha-1: 3 moved\nWhat was moved waits for the next prune to take it to the Trash."
     );
 }
 

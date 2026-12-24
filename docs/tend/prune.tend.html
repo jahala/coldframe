@@ -14,10 +14,10 @@
 It moves runner logs older than 7 days, runner versions the runner no longer points to, and update leftovers. It never touches a busy runner, never a file a runner did not make, and says what it moved and why. It records its outcome, and [status](status.tend.html) turns red when the last prune failed or is older than 2 days. It is the first command that runs on a schedule, so the schedule also runs status, and a notification goes out only when status is unhealthy.
 
 ## Tests
-- [ ] (code) on a copy of a real runner folder, the dry-run lists exactly the logs last written more than 7 days ago, the newest runner log left out, the superseded runner versions and the update leftovers, and leaves a file planted in its log folder and one planted beside the runner folder · tests/prune.rs · reads: tests/fixtures/runners/, src/prune.rs
-- [ ] (code) prune moves to the Trash only what its dry-run listed, and skips a copied runner under a live process named `Runner.Worker` · tests/prune.rs
-- [ ] (code) a prune broken on purpose turns status red, and a sound prune leaves it healthy · tests/prune.rs
-- [ ] (code) an unhealthy status, a prune older than 2 days included, is worth a notification, and a healthy one is not · tests/prune.rs
+- [x] (code) on a copy of a real runner folder, the dry-run lists exactly the logs last written more than 7 days ago, the newest runner log left out, the superseded runner versions and the update leftovers, and leaves a file planted in its log folder and one planted beside the runner folder · tests/prune.rs · reads: tests/fixtures/runners/, src/prune.rs @e9e33e56a3078a · by cli
+- [x] (code) prune moves to the Trash only what its dry-run listed, and skips a copied runner under a live process named `Runner.Worker` · tests/prune.rs @578193800e0936 · by cli
+- [x] (code) a prune broken on purpose turns status red, and a sound prune leaves it healthy · tests/prune.rs @78bb6f500e0936 · by cli
+- [x] (code) an unhealthy status, a prune older than 2 days included, is worth a notification, and a healthy one is not · tests/prune.rs @980cc0300e0936 · by cli
 - [ ] (human) run on every runner on the owner's Mac, each folder's measured size dropped by its dry-run prediction within 1 percent, while a copied folder prune did not run on kept its size; the record is in the notes repository
 - [ ] (human) the owner states whether prune may delete runner-made files for good, or keeps moving them to the Trash, where they free no space until the Trash is emptied
 

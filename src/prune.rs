@@ -164,17 +164,17 @@ pub fn listing(plans: &[Plan]) -> String {
 }
 
 /// What a prune did: how many files and folders of each runner it moved, into the folder `bin`
-/// in the Trash, and which runners it left alone.
-pub fn summary(plans: &[Plan], moved: &[(String, usize)], bin: &str) -> String {
+/// in the Trash, and which runners it left alone. With no `bin`, the Trash did not take them.
+pub fn summary(plans: &[Plan], moved: &[(String, usize)], bin: Option<&str>) -> String {
     let busy = plans.iter().filter(|p| matches!(p.step, Step::Busy));
     let moves = moved
         .iter()
         .map(|(name, count)| format!("{name}: {count} moved"));
     let mut lines: Vec<String> = busy.filter_map(note).chain(moves).collect();
-    lines.push(if moved.is_empty() {
-        "Nothing to move.".to_owned()
-    } else {
-        format!("Everything moved is in the Trash, in \"{bin}\".")
+    lines.push(match bin {
+        _ if moved.is_empty() => "Nothing to move.".to_owned(),
+        Some(bin) => format!("Everything moved is in the Trash, in \"{bin}\"."),
+        None => "What was moved waits for the next prune to take it to the Trash.".to_owned(),
     });
     lines.join("\n")
 }

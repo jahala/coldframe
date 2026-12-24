@@ -122,8 +122,13 @@ fn prune_problem(last: &LastPrune, now: u64) -> Option<String> {
     }
 }
 
-/// The first line of an unhealthy report, for a notification. A healthy one is not worth one.
-pub fn notice(report: &Report) -> Option<String> {
+/// What a notification says: the first line of an unhealthy report, or why there is no report.
+/// A healthy one is not worth a notification.
+pub fn notice(read: &Result<Report, String>) -> Option<String> {
+    let report = match read {
+        Ok(report) => report,
+        Err(why) => return Some(format!("Cannot tell: {why}")),
+    };
     match report.verdict() {
         Verdict::Healthy => None,
         Verdict::NotHealthy | Verdict::CannotTell => {

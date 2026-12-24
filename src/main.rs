@@ -12,7 +12,7 @@ use std::time::SystemTime;
 use coldframe::cli::{Command, USAGE, parse, version};
 use coldframe::date::date;
 use coldframe::prune::{self, Plan};
-use coldframe::status::{LastPrune, Verdict, notice, report};
+use coldframe::status::{LastPrune, Report, Verdict, notice, report};
 
 use edge::runners::seconds;
 
@@ -30,10 +30,7 @@ fn main() -> ExitCode {
     match parse(&args) {
         Ok(Command::Version) => answer(&version(), DONE),
         Ok(Command::Help) => answer(USAGE, DONE),
-        Ok(Command::Status { disk, notify }) => match status(disk, notify) {
-            Ok((text, code)) => answer(&text, code),
-            Err(why) => complain(&why, CANNOT_TELL),
-        },
+        Ok(Command::Status { disk, notify }) => status(disk, notify),
         Ok(Command::Prune { dry_run }) => match prune(dry_run) {
             Ok(Pruned { text, problems }) if problems.is_empty() => answer(&text, DONE),
             Ok(Pruned { text, problems }) => {
@@ -61,21 +58,35 @@ fn places() -> Result<Places, String> {
     })
 }
 
-fn status(disk: bool, notify: bool) -> Result<(String, u8), String> {
+fn status(disk: bool, notify: bool) -> ExitCode {
+    let read = read_report(disk);
+    let posted = match notice(&read) {
+        Some(text) if notify => edge::notification::post(&text),
+        _ => Ok(()),
+    };
+    let told = match read {
+        Err(why) => complain(&why, CANNOT_TELL),
+        Ok(report) => {
+            let code = match report.verdict() {
+                Verdict::Healthy => DONE,
+                Verdict::NotHealthy => NOT_HEALTHY,
+                Verdict::CannotTell => CANNOT_TELL,
+            };
+            answer(&report.to_string(), code)
+        }
+    };
+    match posted {
+        Ok(()) => told,
+        Err(why) => complain(&why, CANNOT_TELL),
+    }
+}
+
+fn read_report(disk: bool) -> Result<Report, String> {
     let places = places()?;
     let folders = edge::runners::read(&places.runners, disk)?;
     let last = edge::prune::last(&places.own)?;
     let now = seconds(SystemTime::now());
-    let report = report(folders, &edge::processes::programs()?, last, now);
-    if notify && let Some(text) = notice(&report) {
-        edge::notification::post(&text)?;
-    }
-    let code = match report.verdict() {
-        Verdict::Healthy => DONE,
-        Verdict::NotHealthy => NOT_HEALTHY,
-        Verdict::CannotTell => CANNOT_TELL,
-    };
-    Ok((report.to_string(), code))
+    Ok(report(folders, &edge::processes::programs()?, last, now))
 }
 
 struct Pruned {
@@ -105,7 +116,7 @@ fn prune(dry_run: bool) -> Result<Pruned, String> {
     let problem = (!problems.is_empty()).then(|| problems.join("; "));
     own.record(&LastPrune { at: now, problem })?;
     Ok(Pruned {
-        text: prune::summary(&plans, &done.moved, &bin),
+        text: prune::summary(&plans, &done.moved, done.in_trash.then_some(&bin)),
         problems,
     })
 }

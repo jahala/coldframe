@@ -50,6 +50,7 @@ fn found(folder: &Path) -> io::Result<Found> {
 pub struct Done {
     pub moved: Vec<(String, usize)>,
     pub problems: Vec<String>,
+    pub in_trash: bool,
 }
 
 /// coldframe's own folder, held by one prune at a time.
@@ -90,7 +91,9 @@ impl Own {
                 done.moved.push((plan.name.clone(), moved));
             }
         }
-        done.problems.extend(trash_all(&outgoing).err());
+        let trashed = trash_all(&outgoing);
+        done.in_trash = trashed.is_ok();
+        done.problems.extend(trashed.err());
         done
     }
 
