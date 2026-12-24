@@ -9,7 +9,6 @@ Read first, in this order:
 4. The design: `jahala/plotplot:docs/ideas/coldframe.md`.
 5. The garden's law: `jahala/plotplot:CLAUDE.md` and `jahala/plotplot:docs/building-the-garden.md`.
 6. The evidence the design starts from, in the private notes repository: `jahala/coldframe-notes:docs/research/`.
-7. `HANDOVER.md`: the brief coldframe was planted with. The map and the decisions replace it where they differ.
 
 ## What coldframe is not
 
