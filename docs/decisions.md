@@ -24,6 +24,8 @@ Replaced by decision 7: a public repository gets no runner on the owner's Mac.
 
 ## 5. The core does no I/O, and a test holds it
 
+The rule stands. How it is held is replaced by decision 11.
+
 2026-11-05. The garden's shape is pure functions in the core and I/O at the edge. Written as prose only, it drifts. `tests/shape.rs` fails when a file under `src/`, other than `src/main.rs` and the edge's files, reaches for the disk, the clock, the environment, the process table, the network or the terminal. It reads text, so it can miss a use it has no marker for. It proves its detector on a sample.
 
 ## 6. A killed test run is cleaned by the next run, through the Trash
@@ -41,8 +43,28 @@ Replaced by decision 7: a public repository gets no runner on the owner's Mac.
 
 ## 8. The plan lives on the tend2 map, and the page shows the finished tool
 
+Replaced in part: by decision 9 for the page, and by decision 10 for the tool's name, the map's folder and CI's pin. The plan still lives on the map.
+
 2026-11-05. The owner, through plotplot-design, asked for coldframe's work to be planned in tend2, like the garden's other tools, and for the project page to describe the finished tool under an "under construction" ribbon.
 
 - **The map replaces the build plan.** `docs/tend2/` holds a project loop, a persona, an opportunity and one loop per piece of the first milestone: measure, the started-hook spike, status, prune, adopt and the run scope. Each loop's bar and control are in its checks' claims. Work not decided yet waits in the project loop's `## Tried`, since the map holds only decided bets. The build plan and its slice names are gone.
 - **The installed tend2 lints the map.** The handover pinned tend at `c17ed38` and forbade the installed `tend2`. On 2026-11-05 the installed one was tend's newest commit, `484ffdf`, six weeks ahead of that pin, and the owner asked why the old one was being built. Local lints use the installed `tend2`, and CI pins `484ffdf` so both read the map alike.
 - **The page shows the finished tool, honestly.** The hero's frame previews what `coldframe status` will print, titled "preview", beside the ribbon. `tests/page.rs` fails the day a real command ships while the ribbon or the preview is still there.
+
+## 9. The project page lives with the garden's site
+
+2026-11-13, the owner's word: "we dont really NEED a gh page for each bed". The page moved to https://plotplot.ai/coldframe/, in jahala/plotplot-ai, and plotplot keeps it current. On 2026-12-24 this repository dropped its copy and everything only the copy used: its test, its CI job, the brand pin and the Pages switch. No redirect stays behind.
+
+## 10. The map moves to tend 1.0
+
+2026-12-24. tend2 became tend 1.0, with new names for the folder and its pages. `tend upgrade` converted the map to docs/tend, and CI pins the installed tend's commit, `d716545`. The upgrade also writes its own wording into the tend section of `AGENTS.md`. That wording breaks this repository's rule on em dashes, so the section keeps the repository's own.
+
+## 11. The compiler holds the core apart from I/O
+
+2026-12-24. The text check of decision 5 looked for words such as `fs::`. It missed `path.exists()` and a renamed import, and both read the disk. The core is now built without Rust's standard library, so code that reaches for the disk, the clock or a process does not compile. The cost is small: a core file imports strings and lists from `alloc`, uses `BTreeMap` in place of a hash map, and takes a path as text.
+
+Alternatives turned down: a longer list of words, which misses the next one, and clippy's list of banned functions, which has to name every function in the standard library that does I/O.
+
+## 12. The decision log may name files that are gone
+
+2026-12-24. `tests/references.rs` used to require every path in this log to exist, so removing a file meant rewriting an old decision. It now checks the pages that describe the tree as it is: the core page, the README, architecture and engineering. That is what the garden's fit check F7 asks for.

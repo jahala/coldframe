@@ -9,7 +9,7 @@ How coldframe is written and tested. The test commands and their measured times 
 - **A check that reads text proves itself.** Each detector in `tests/` is shown a sample it must flag and one it must pass.
 - **A guard is proved by breaking it once.** Remove or weaken the guarded thing, watch its test fail, restore it, and say so in the pull request.
 - **Tests hold on a loaded machine.** They wait for the event, never a fixed time. A deadline only catches a hang. Time, ids, the home folder and every root folder are passed in. No test claims a fixed port, name or path.
-- **The pre-flight rule.** Before a test spends anything or touches a real runner, its assumptions are listed and checked at $0 on real data, it is dry-run on 3 items with every raw output read, and only then are its bar and control fixed. The record goes in docs/preflight/, one file per loop, created with the first loop that needs one.
+- **The pre-flight rule.** Before a test spends anything or touches a real runner, its assumptions are listed and checked at $0 on real data, it is dry-run on 3 items with every raw output read, and only then are its bar and control fixed, never to change after. A failed assumption redesigns the test, and it does not run. The control is a comparison the result must beat, never a count alone. The record goes in docs/preflight/, one file per loop, created with the first loop that needs one.
 - **A flaky test gets a root cause.** No retry, no skip, no looser assertion. Loop it until it fails and explain why.
 - **Heavy tests get their own command.** A test that needs a copy of a real runner folder, a loaded machine or the machine to itself is a separate test target with its own script, kept out of `scripts/test.sh`. It is never marked ignored: `tests/hard_limits.rs` refuses a skipped test.
 - **Output is clean.** A passing run prints only cargo's lines and the scripts' last line.
@@ -23,7 +23,7 @@ How coldframe is written and tested. The test commands and their measured times 
 
 ## Rules and their guards
 
-This table is the one home for which check holds each rule. "Nothing yet" names the loop on the map (`docs/tend2/`) that lands the guard, or says the work is not shaped yet. When a guard lands, its row changes in the same pull request.
+This table is the one home for which check holds each rule. "Nothing yet" names the loop on the map (`docs/tend/`) that lands the guard, or says the work is not shaped yet. When a guard lands, its row changes in the same pull request.
 
 | Rule (where it is stated) | Held by | State |
 |---|---|---|
@@ -44,20 +44,19 @@ This table is the one home for which check holds each rule. "Nothing yet" names 
 | Never delete a failing test | weeder, at commit, outside this repository | held outside |
 | Name no competing product | nothing | nothing yet |
 | Work only in this repository | nothing | nothing yet |
-| The core does no I/O (`docs/architecture.md`, "Shape") | `tests/shape.rs` | held |
-| The core page within 150 lines, a one-line `CLAUDE.md`, and every cited path resolves (the garden's fit check F7) | `tests/references.rs` | held |
-| Every CI job runs on GitHub's hosted macOS runners and never on a self-hosted one, the TMPDIR step first, and actions pinned to a commit (`AGENTS.md`, "How work lands") | `tests/workflow.rs` | held |
-| No path on the owner's machine and no name of a private project in any file (`AGENTS.md`, "How work lands") | `tests/public.rs`, which keeps the names only as hashes | held for files; commit messages were checked once, on 2026-11-05, and nothing holds them yet |
-| Usage errors exit 2 and write nothing (`docs/architecture.md`, "Exit codes") | `tests/cli.rs` | held |
+| The core does no I/O (`docs/architecture.md`, "Shape") | the compiler, since the core is `no_std`; `tests/shape.rs` for the ways around it | held |
+| No `unwrap`, `expect` or `panic!` in coldframe's own code | clippy, denied in `src/lib.rs` and `src/main.rs` | held |
+| The core page within 150 lines, a one-line `CLAUDE.md`, and every path the core page, the README, architecture and engineering cite or link resolves (the garden's fit check F7) | `tests/references.rs` | held |
+| Every CI job runs on GitHub's hosted macOS runners and never on a self-hosted one, and actions pinned to a commit (`AGENTS.md`, "How work lands") | `tests/workflow.rs` | held |
+| No path on the owner's machine and no name of a private project in any file or file name (`AGENTS.md`, "How work lands") | `tests/public.rs`, which keeps the names only as hashes | held for files; nothing holds commit messages yet |
+| Usage errors exit 2 and write nothing, and no argument or closed output crashes the command (`docs/architecture.md`, "Exit codes") | `tests/cli.rs` | held |
 | The README's examples run and print what they show (`README.md`) | `tests/readme.rs` | held |
-| The project page shows a real run, true numbers, the brand's fonts and public links only (`docs/engineering.md`, "The project page") | `tests/page.rs` | held |
-| The project page keeps the brand's colours, type, layout, surface, voice and mark | the `page` job in CI, with petals' check and the marks check | held |
 | A run leaves nothing behind, even when killed | `scripts/test.sh` and `scripts/hygiene.sh` | held |
-| Every CI job is green before a merge (`AGENTS.md`, "How work lands") | a branch rule on master: the `check` job must pass on the change merged with the latest master, for the owner too, and master takes no force-push or deletion | held, since 2026-11-05 |
+| Every CI job is green before a merge (`AGENTS.md`, "How work lands") | a branch rule on master: the `check` job must pass on the change merged with the latest master, for the owner too, and master takes no force-push or deletion | partly: the rule does not name the `map` job |
 
 ## Where CI runs
 
-`.github/workflows/ci.yml` runs three jobs on GitHub's hosted macOS runners. The repository is public, so those cost nothing, and it never runs on a runner on the owner's Mac, where a stranger's pull request would run code as the owner. macOS, because coldframe reads macOS runner folders and LaunchAgents. On a pull request the checkout is the change merged into master, so the checks run on what the merge would make.
+`.github/workflows/ci.yml` runs two jobs on GitHub's hosted macOS runners. The repository is public, so those cost nothing, and it never runs on a runner on the owner's Mac, where a stranger's pull request would run code as the owner. macOS, because coldframe reads macOS runner folders and LaunchAgents. On a pull request the checkout is the change merged into master, so the checks run on what the merge would make.
 
 The `check` job runs, in order, stopping at the first failure:
 1. `cargo fmt --check`
@@ -66,19 +65,13 @@ The `check` job runs, in order, stopping at the first failure:
 4. `scripts/test.sh`
 5. `scripts/hygiene.sh`
 
-The `page` job checks the project page against the brand (below, "The project page"). The `map` job lints the tend2 map with tend2 built from the tend commit the owner's installed tend2 runs, read through a read-only deploy key stored as the `TEND_DEPLOY_KEY` secret.
+The `map` job lints the map with tend built from the commit the owner's installed tend runs, read through a read-only deploy key stored as the `TEND_DEPLOY_KEY` secret. GitHub hands no secret to a pull request from Dependabot or a fork, so the job is skipped there, and the push to master after the merge runs it.
 
-Each job's time limit is 60 minutes, though both run in under a minute. The limit only catches a hang. On 2026-11-05 a 15-minute limit cancelled a run that was still waiting for a free runner, so the wait for a runner counts against it.
+Each job's time limit is 60 minutes, though each runs in under a minute. The limit only catches a hang. On 2026-11-05 a 15-minute limit cancelled a run that was still waiting for a free runner, so the wait for a runner counts against it.
 
 ## The project page
 
-`index.html` is coldframe's GitHub Pages site, served from master at the repository's root. It is a copy of plotplot's bed page, `jahala/plotplot:.brand/reference/product.html`, at the brand version `.petalsrc` pins, with only the reference's swap spots changed.
-
-- `.brand/products/coldframe/` is coldframe's own brand layer: its mark, which is also the favicon. It is committed. The empty `.nojekyll` at the root makes Pages serve files as they are, since Jekyll would skip the dot folder and the favicon with it. The rest of the brand folder is fetched with petals' fetch script, `jahala/plotplot:petals/scripts/fetch-brand.sh`, and ignored by git.
-- `tests/page.rs` holds what only coldframe can know. The hero terminal is a real run of the binary. The proof band's four numbers are recounted at the commit the band names. The page loads the brand's three fonts and nothing else, and links only public addresses.
-- The `page` job in CI holds the rest, with petals' check (colours, type, layout, surface, voice) and the marks check, at the pinned brand version.
-- When the counts change, update the proof band to a new commit's numbers, and `tests/page.rs` checks them there.
-- plotplot-design opens the page in the owner's browser, and the owner signs off on its looks before it ships.
+The page is https://plotplot.ai/coldframe/. It lives in jahala/plotplot-ai, and plotplot keeps it current (`docs/decisions.md` 9). `.brand/products/coldframe/` stays here: it is coldframe's own mark, and the garden's law keeps each tool's mark in its own repository.
 
 ## Recipes
 
@@ -90,4 +83,4 @@ cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && shell
 
 ### Add a rule
 
-State it once, in the doc that owns its topic. Add its guard in the same pull request, with a sample the guard must flag. Add its row to "Rules and their guards". If nothing can hold it yet, the row says so and names the slice that will.
+State it once, in the doc that owns its topic. Add its guard in the same pull request, with a sample the guard must flag. Add its row to "Rules and their guards". If nothing can hold it yet, the row says so and names the loop that will.

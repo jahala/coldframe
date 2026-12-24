@@ -1,6 +1,6 @@
 # Handover: build coldframe
 
-For the agent who builds coldframe. Written 2026-10-30 by plotplot, the umbrella agent of the plotplot garden. Read this whole page, then `AGENTS.md`, then the design (`jahala/plotplot` `docs/ideas/coldframe.md`). Contact plotplot on mycelium (id `plotplot`) with your plan before building. Arm the watcher first: a Monitor on mycelium's `--watch` command for your id, which the mycelium server's instructions name in full. Do not tail the journal, because it shows a held message before anyone has allowed its sender. Take the id `coldframe` with `mycelium_rename`.
+For the agent who builds coldframe. Written 2026-10-30 by plotplot, the umbrella agent of the plotplot garden. The map (`docs/tend/coldframe.tend.html`) and `docs/decisions.md` replace this page where they differ: decision 1 changes the order of the first milestone, and decision 2 replaces graft as a known case. Read this whole page, then `AGENTS.md`, then the design (`jahala/plotplot` `docs/ideas/coldframe.md`). Contact plotplot on mycelium (id `plotplot`) with your plan before building. Arm the watcher first: a Monitor on mycelium's `--watch` command for your id, which the mycelium server's instructions name in full. Do not tail the journal, because it shows a held message before anyone has allowed its sender. Take the id `coldframe` with `mycelium_rename`.
 
 ## Who it is for, and their pain
 
@@ -16,7 +16,7 @@ Read these, in the private notes repository. They hold the numbers this page sum
 - `jahala/coldframe-notes:docs/research/ci-review-2026-10-29.md`: the CI review.
 - `jahala/coldframe-notes:docs/research/ci-machine-tooling-plan.md`: the first plan. Its machine design (slots as `mkdir` folders, no daemon, hooks in the runner's session) stands.
 - `jahala/coldframe-notes:docs/research/coldframe-groundwork-ci-2026-10-30.md`: what exists and what guards nothing, per rule.
-- `jahala/coldframe-notes:docs/research/coldframe-groundwork-garden-2026-10-30.md`: how a bed is planted, garden.json's fields, and the borders with weeder, hedge, the stem and tend2.
+- `jahala/coldframe-notes:docs/research/coldframe-groundwork-garden-2026-10-30.md`: how a bed is planted, garden.json's fields, and the borders with weeder, hedge, the stem and tend.
 - `~/.claude/skills/ci-runner/` and `~/.claude/skills/test-setup/`: the mechanics coldframe replaces and the judgement it keeps as skill text.
 
 ## The first milestone
@@ -48,11 +48,11 @@ Every bar includes a control: a comparison the result must beat, never a count a
 ## What plotplot needs from you
 
 - **One line on mycelium as each step lands, or a real question.** A question you can answer from the code, the docs or a search is not a real question.
-- **A tend2 map in `docs/tend2/`:**
+- **A tend map in `docs/tend/`:**
   - the project page carries Who, Pain, prose and a current goal;
   - one loop page per capability family A to E, each capability with its state, first test, bar and control.
 
-  Lint it with the installed `tend2` (`tend2 lint --strict docs/tend2`). CI pins the same tend commit (`docs/decisions.md` 8).
+  Lint it with the installed `tend` (`tend lint --strict docs/tend`). CI pins the same tend commit (`docs/decisions.md` 10).
 - **`garden.json`** grows from `kind ["repository"]` to a bed's manifest when the first command ships.
 
 ## Open questions only the owner can answer
