@@ -55,13 +55,14 @@ PLIST
     ;;
   run)
     # The deadline (10 minutes) only catches a hang. macOS runs this behind all other work, so
-    # on a busy Mac it takes minutes.
-    pid="$(launchctl kickstart -p "$session/$label" | grep -oE '[0-9]+$')"
+    # on a busy Mac it takes minutes. ps, since the process first belongs to root, which kill -0
+    # may not ask about.
+    pid="$(launchctl kickstart -p "$session/$label")"
     for _ in $(seq 1 600); do
-      kill -0 "$pid" 2>/dev/null || break
+      ps -p "$pid" >/dev/null || break
       sleep 1
     done
-    if kill -0 "$pid" 2>/dev/null; then
+    if ps -p "$pid" >/dev/null; then
       echo "schedule: still running as process $pid; it writes to $log" >&2
       exit 1
     fi
