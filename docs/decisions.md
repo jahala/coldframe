@@ -102,3 +102,29 @@ macOS has one Trash per person, whatever a test says its home is. So one test pr
 ## 18. The daily schedule is a script, not a command
 
 2026-12-24. Prune and the health notification need a schedule, and coldframe is not a scheduler. `scripts/schedule.sh` installs one LaunchAgent, which runs prune and then `status --notify` at 09:00. Its log keeps the latest run only, so the 30-day lifetime for logs is not needed.
+
+## 19. Measure comes before adopt, and in the binary from the start
+
+2026-12-24. Measure changes nothing on the runners, and its answer decides whether slots are built, so it goes first. The handover asked for a script before the binary carried it. A throwaway script did the same count by brute force, second by second. On the same records the two agreed on every line, so nothing is left to keep in step.
+
+Four things in GitHub's job records would have made the numbers wrong, and each has a test:
+
+- **A copied job.** Running a run's failed jobs again copies the ones that passed into the new attempt, with a new creation time and their old start. Those are left out.
+- **A job no runner took** still names a start time. It counts as queued until it was cancelled, and never as run.
+- **Two jobs in one minute** are together only when they overlap, so each minute counts the most at once.
+- **More than 1,000 runs** in one repository are not all listed. Measure stops and says so.
+
+The CI review of 2026-10-29 printed the queue time of each heavy job it counted. Measure gives the same minutes for all 21 that ran (`tests/fixtures/measure/`).
+
+## 20. What measure says about slots
+
+2026-12-24. The design drops slots if CI ran more jobs at once than the cap, 6, in under 5 percent of its busy minutes. It did, in both periods measured:
+
+| More than | 22 to 29 October, 1,047 runs | 10 to 24 December, 223 runs |
+|---|---|---|
+| 3 at once | 22.4% | 21.3% |
+| 4 at once | 4.2% | 7.1% |
+| 5 at once | 1.2% | 4.6% |
+| 6 at once | 0.4% | 1.6% |
+
+A cap would have to be 3 to change much, and then jobs would wait in about a fifth of the busy minutes. December was quiet, with 10 of 25 runners stopped, so October is the fairer sample, and it is the clearer one. The proposal is to drop slots for CI jobs. The owner and plotplot decide, from the report in the private notes repository. Load from test runs that agents start by hand is not in these numbers, and measure cannot see it.

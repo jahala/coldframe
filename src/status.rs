@@ -10,6 +10,8 @@ use core::fmt;
 use serde_json::{Value, json};
 
 use crate::programs::runs;
+use crate::registration::repository;
+use crate::table::table;
 
 const DAY: u64 = 24 * 60 * 60;
 /// Prune runs daily, so a second missed day means its schedule stopped.
@@ -152,19 +154,6 @@ fn runner(path: &str, files: Files, programs: &[String]) -> Result<Runner, Strin
         version: version(&files.manifest)?,
         disk_bytes: files.disk_bytes,
     })
-}
-
-/// The repository in `.runner`, as `owner/name`. The file starts with a byte-order mark.
-fn repository(registration: &str) -> Result<String, String> {
-    let text = registration.trim_start_matches('\u{feff}');
-    let json: Value = serde_json::from_str(text).map_err(|e| format!(".runner: {e}"))?;
-    let url = json["gitHubUrl"]
-        .as_str()
-        .ok_or(".runner: it names no gitHubUrl")?;
-    Ok(url
-        .strip_prefix("https://github.com/")
-        .unwrap_or(url)
-        .to_owned())
 }
 
 fn version(manifest: &str) -> Result<String, String> {
@@ -327,25 +316,6 @@ fn problem(entry: &Entry) -> Option<String> {
             )),
         },
     }
-}
-
-/// Columns as wide as their widest cell, with no space at a line's end.
-fn table<const N: usize>(rows: &[[String; N]]) -> String {
-    let mut widths = [0; N];
-    for row in rows {
-        for (width, cell) in widths.iter_mut().zip(row) {
-            *width = cell.chars().count().max(*width);
-        }
-    }
-    let lines = rows.iter().map(|row| {
-        let cells = row
-            .iter()
-            .zip(widths)
-            .map(|(cell, width)| format!("{cell:width$}"));
-        let line = cells.collect::<Vec<_>>().join("  ");
-        line.trim_end().to_owned()
-    });
-    lines.collect::<Vec<_>>().join("\n")
 }
 
 /// A size as Finder counts it: 1 MB is a million bytes.

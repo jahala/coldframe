@@ -11,6 +11,9 @@ extern crate alloc;
 
 pub mod cli;
 pub mod date;
+pub mod measure;
 mod programs;
 pub mod prune;
+pub mod registration;
 pub mod status;
+mod table;

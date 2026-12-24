@@ -1,6 +1,6 @@
 //! The runner folders on this Mac.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use coldframe::registration::repository;
 use coldframe::status::{Files, Folder};
 
 /// How much of a log's end is read. The last error sits within the last few lines.
@@ -48,6 +49,20 @@ pub fn folders(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut found =
         runner_folders(root).map_err(|e| format!("cannot read {}: {e}", root.display()))?;
     found.sort();
+    Ok(found)
+}
+
+/// The repositories the runners under `root` take jobs from. One that was never registered takes
+/// none.
+pub fn repositories(root: &Path) -> Result<BTreeSet<String>, String> {
+    let mut found = BTreeSet::new();
+    for folder in folders(root)? {
+        let read = if_there(fs::read_to_string(folder.join(".runner")))
+            .map_err(|e| because(".runner", &e))
+            .and_then(|text| text.as_deref().map(repository).transpose())
+            .map_err(|why| format!("cannot read {}: {why}", name(&folder)))?;
+        found.extend(read);
+    }
     Ok(found)
 }
 

@@ -14,8 +14,8 @@
 It is the instrument for every claim the project loop makes. Its first answer decides whether a machine-wide cap is worth building: if CI ran above the cap (6 jobs, a third of the cores) in under 5 percent of busy minutes, the cap changes nothing and slots are not built.
 
 ## Tests
-- [ ] (code) on the jobs recorded over the CI review's window, measure reproduces the review's hand count for the heaviest project's heavy jobs, about 10 minutes queued and up to 19 minutes waiting for a quiet machine, each within one minute · tests/measure.rs · reads: tests/fixtures/measure/
-- [ ] (code) a minute with no job running is never counted busy, and a job queued across midnight is counted once, in both days' minutes · tests/measure.rs
+- [x] (code) on the jobs recorded over the CI review's window, measure reproduces the review's hand count for the heaviest project's heavy jobs, about 10 minutes queued and up to 19 minutes waiting for a quiet machine, each within one minute · tests/measure.rs · reads: tests/fixtures/measure/ @05e236c67a6960 · by cli
+- [x] (code) a minute with no job running is never counted busy, and a job queued across midnight is counted once, in both days' minutes · tests/measure.rs @9b146dfff31efd · by cli
 - [ ] (human) the 14-day report, kept in the private notes repository, states the share of busy minutes above the cap, and the owner and plotplot read the slots decision from it
 
 ## For
@@ -25,5 +25,9 @@ It is the instrument for every claim the project loop makes. Its first answer de
 - 2026-11-05 the handover asks for this first as a script, before the binary carries it; the binary's version then has to give the script's answer on the same recorded jobs
 - 2026-11-05 the recorded jobs name the owner's private repositories, so the fixture this repository keeps replaces each name with a letter, and the full report lives in the notes repository
 - 2026-12-24 from the handover: leave out the load the owner's agents ran by hand, a 10-run stress test with 12 busy loops on 2026-10-29
+- 2026-12-24 built before adopt, since it changes nothing on the runners and its answer decides whether slots are built; a throwaway brute-force count stood in for the script and agreed on the same records (decision 19)
+- 2026-12-24 the review's list was the 15 latest green pull-request runs, latest attempt only, cut at 24 rows; choosing the runs any other way gave a median of 8.3 minutes instead of 9.9, so the fixture is those 24 records
+- 2026-12-24 the slots answer: more than 6 at once in 0.4 percent of busy minutes from 22 to 29 October and 1.6 percent from 10 to 24 December, under the 5 percent line in both (decision 20)
+- 2026-12-24 a repository that no longer has a runner on this Mac is not read, so its past jobs are missing from the timeline
 </script>
 <script src="loop.js"></script>

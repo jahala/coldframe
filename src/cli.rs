@@ -6,9 +6,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 
+use crate::measure::Ask;
+
 /// The usage line every usage error prints. Commands join it as they land.
-pub const USAGE: &str =
-    "usage: coldframe status [--disk] [--notify] | prune [--dry-run] | --version | --help";
+pub const USAGE: &str = "usage: coldframe status [--disk] [--notify] | prune [--dry-run] | measure [--since <days>d] \
+     [--jobs] [--minutes] [--step <text>] | --version | --help";
 
 /// What one invocation asks for.
 #[derive(Debug, PartialEq, Eq)]
@@ -23,9 +25,17 @@ pub enum Command {
         /// List what would move, and move nothing.
         dry_run: bool,
     },
+    Measure {
+        /// How many days back to look.
+        days: u16,
+        ask: Ask,
+    },
     Version,
     Help,
 }
+
+/// How far back `measure` looks when nobody says.
+const DAYS: u16 = 14;
 
 /// Why the arguments ask for nothing coldframe can do.
 #[derive(Debug, PartialEq, Eq)]
@@ -63,6 +73,8 @@ pub fn parse(args: &[String]) -> Result<Command, UsageError> {
         }
         ["prune"] => Ok(Command::Prune { dry_run: false }),
         ["prune", "--dry-run"] => Ok(Command::Prune { dry_run: true }),
+        ["measure", flags @ ..] => measure(flags)
+            .ok_or_else(|| UsageError::DoesNotTake("measure".to_owned(), flags.join(" "))),
         ["--version"] => Ok(Command::Version),
         ["--help"] => Ok(Command::Help),
         [
@@ -74,4 +86,19 @@ pub fn parse(args: &[String]) -> Result<Command, UsageError> {
         )),
         [word, ..] => Err(UsageError::NotACommand((*word).to_owned())),
     }
+}
+
+fn measure(flags: &[&str]) -> Option<Command> {
+    let (mut days, mut ask) = (DAYS, Ask::default());
+    let mut flags = flags.iter();
+    while let Some(flag) = flags.next() {
+        match *flag {
+            "--since" => days = flags.next()?.strip_suffix('d')?.parse().ok()?,
+            "--jobs" => ask.by_job = true,
+            "--minutes" => ask.every_minute = true,
+            "--step" => ask.step = Some((*flags.next()?).to_owned()),
+            _ => return None,
+        }
+    }
+    (days > 0).then_some(Command::Measure { days, ask })
 }

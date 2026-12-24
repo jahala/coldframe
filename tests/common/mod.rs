@@ -110,6 +110,34 @@ impl Home {
         self.run(&["status"])
     }
 
+    /// The first folder on coldframe's PATH, which holds only what a test puts there.
+    pub fn bin(&self) -> PathBuf {
+        self.scratch.path.join("tools")
+    }
+
+    /// Puts a `gh` on coldframe's PATH that notes the path it is asked for in `calls`, then runs
+    /// `answer`, a shell script that finds that path in `$asked`.
+    pub fn gh(&self, answer: &str) {
+        use std::os::unix::fs::PermissionsExt;
+        fs::create_dir(self.bin()).expect("make the tools folder");
+        let calls = self.scratch.path.join("calls");
+        let gh = format!(
+            "#!/bin/sh\nfor asked; do :; done\necho \"$asked\" >> '{}'\n{answer}\n",
+            calls.display()
+        );
+        let path = self.bin().join("gh");
+        fs::write(&path, gh).expect("write gh");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("let gh run");
+    }
+
+    /// What was asked of `gh`, sorted, since coldframe asks several things at once.
+    pub fn calls(&self) -> Vec<String> {
+        let calls = fs::read_to_string(self.scratch.path.join("calls")).unwrap_or_default();
+        let mut calls: Vec<String> = calls.lines().map(str::to_string).collect();
+        calls.sort();
+        calls
+    }
+
     pub fn run(&self, args: &[&str]) -> (Option<i32>, String, String) {
         let Output {
             status,
@@ -118,6 +146,7 @@ impl Home {
         } = Command::new(COLDFRAME)
             .args(args)
             .env("HOME", &self.scratch.path)
+            .env("PATH", format!("{}:/usr/bin:/bin", self.bin().display()))
             .output()
             .expect("coldframe runs");
         let text = |bytes| String::from_utf8(bytes).expect("status prints UTF-8");
