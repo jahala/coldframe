@@ -83,8 +83,8 @@ fn listed(page: &str, what: &str) -> Result<(u64, Vec<Value>), String> {
     let mut json: Value =
         serde_json::from_str(page).map_err(|e| format!("GitHub's list of {what}: {e}"))?;
     let total = json["total_count"].as_u64();
-    match (total, json[what].take()) {
-        (Some(total), Value::Array(items)) => Ok((total, items)),
+    match (total, json.get_mut(what).map(Value::take)) {
+        (Some(total), Some(Value::Array(items))) => Ok((total, items)),
         _ => Err(format!("GitHub's list of {what}: it is not a list")),
     }
 }

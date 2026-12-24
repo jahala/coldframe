@@ -344,6 +344,7 @@ fn measure_says_so_when_github_does_not_answer_in_full() {
     let cases = [
         ("echo 'HTTP 502' >&2; exit 1", "HTTP 502"),
         ("echo 'not json'", "GitHub's list of workflow_runs"),
+        ("echo '[]'", "it is not a list"),
         (
             "echo '{\"total_count\":1001,\"workflow_runs\":[]}'",
             "Ask for fewer days",
