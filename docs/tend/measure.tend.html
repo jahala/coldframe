@@ -16,7 +16,7 @@ It is the instrument for every claim the project loop makes. Its first answer de
 ## Tests
 - [x] (code) on the jobs recorded over the CI review's window, measure reproduces the review's hand count for the heaviest project's heavy jobs, about 10 minutes queued and up to 19 minutes waiting for a quiet machine, each within one minute · tests/measure.rs · reads: tests/fixtures/measure/ @05e236c67a6960 · by cli
 - [x] (code) a minute with no job running is never counted busy, and a job queued across midnight is counted once, in both days' minutes · tests/measure.rs @9b146dfff31efd · by cli
-- [ ] (human) the 14-day report, kept in the private notes repository, states the share of busy minutes above the cap, and the owner and plotplot read the slots decision from it
+- [x] (human) the 14-day report, kept in the private notes repository, states the share of busy minutes above the cap, and the owner and plotplot read the slots decision from it @3b6018a1ede316 · by chat
 
 ## For
 - #the-self-hoster#load-bounded
@@ -29,5 +29,6 @@ It is the instrument for every claim the project loop makes. Its first answer de
 - 2026-12-24 the review's list was the 15 latest green pull-request runs, latest attempt only, cut at 24 rows; choosing the runs any other way gave a median of 8.3 minutes instead of 9.9, so the fixture is those 24 records
 - 2026-12-24 the slots answer: more than 6 at once in 0.4 percent of busy minutes from 22 to 29 October and 1.6 percent from 10 to 24 December, under the 5 percent line in both (decision 20)
 - 2026-12-24 a repository that no longer has a runner on this Mac is not read, so its past jobs are missing from the timeline
+- 2026-12-24 human: approved c3 in chat: "yes"
 </script>
 <script src="loop.js"></script>

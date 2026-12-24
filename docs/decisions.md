@@ -128,3 +128,13 @@ The CI review of 2026-10-29 printed the queue time of each heavy job it counted.
 | 6 at once | 0.4% | 1.6% |
 
 A cap would have to be 3 to change much, and then jobs would wait in about a fifth of the busy minutes. December was quiet, with 10 of 25 runners stopped, so October is the fairer sample, and it is the clearer one. The proposal is to drop slots for CI jobs. The owner and plotplot decide, from the report in the private notes repository. Load from test runs that agents start by hand is not in these numbers, and measure cannot see it.
+
+## 21. No cap for CI jobs, and with it no started hook and no adopt
+
+2026-12-24. The owner said yes to dropping all three, and plotplot agrees on the cap. Decision 20 holds the numbers.
+
+- **The cap.** CI ran more than 6 jobs at once in 0.4 percent of October's busy minutes, so a cap would almost never act.
+- **The started-hook spike** was there to learn how to build the cap.
+- **`runner adopt`** would point each runner's hook at coldframe. GitHub's runner takes only a `.sh`, `.ps1` or `.js` file as a hook and gives it no arguments, so adopt could only replace the working `after-job.sh` with another script. This ends the part of decision 4 that kept it.
+
+Their two loops left the map; git keeps them. The guardrails about slots, job hooks and busy runners stay, because a later command may need them. Whether test runs that agents start should wait for each other is a separate question, and is being measured.
